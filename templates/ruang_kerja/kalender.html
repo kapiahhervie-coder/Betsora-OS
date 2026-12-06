@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Kalender{% endblock %}
+{% block page_title %}Kalender{% endblock %}
+{% block content %}
+<style>
+  .kal-wrap { display:grid; grid-template-columns: minmax(0,1fr) 340px; gap:20px; align-items:start; }
+  @media (max-width: 960px) { .kal-wrap { grid-template-columns: 1fr; } }
+  .kal-kartu { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:18px; }
+  .kal-kepala { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .kal-kepala h2 { font-family:'Fraunces',Georgia,serif; font-size:22px; margin:0; flex:1; min-width:150px; color:#14301f; }
+  .kal-tombol { display:inline-flex; align-items:center; gap:6px; border:1px solid #e5e7eb; background:#fff; color:#374151; border-radius:8px; padding:7px 12px; font-size:13px; text-decoration:none; cursor:pointer; font-family:inherit; }
+  .kal-tombol:hover { background:#f3f4f6; }
+  .kal-utama { background:#1f6b2f; color:#fff; border-color:#1f6b2f; font-weight:600; }
+  .kal-utama:hover { background:#17521f; }
+  .kal-grid { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; }
+  .kal-hari-nama { text-align:center; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#6b7280; padding:6px 0; }
+  .kal-sel { border:1px solid #eef0f2; border-radius:10px; min-height:74px; padding:6px 7px; background:#fff; cursor:pointer; display:flex; flex-direction:column; gap:4px; text-align:left; font-family:inherit; }
+  .kal-sel:hover { border-color:#9ccf8a; }
+  .kal-sel.luar { background:#fafafa; color:#b0b5bd; }
+  .kal-sel.pekan { background:#fcfcf8; }
+  .kal-sel.pilih { border-color:#1f6b2f; box-shadow:0 0 0 2px rgba(31,107,47,.18); }
+  .kal-angka { font-size:13px; font-weight:600; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; }
+  .kal-sel.ini .kal-angka { background:#1f6b2f; color:#fff; }
+  .kal-titik { display:flex; gap:3px; flex-wrap:wrap; }
+  .kal-titik i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .kal-jml { font-size:10px; color:#6b7280; margin-top:auto; }
+  .j-tugas{background:#2563eb} .j-misi{background:#0d9488} .j-acara{background:#7c3aed} .j-ujian{background:#dc2626}
+  .j-rapat{background:#d97706} .j-libur{background:#6b7280} .j-rapor{background:#ea580c} .j-absensi{background:#ca8a04} .j-pelajaran{background:#4f46e5}
+  .kal-saring { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .kal-chip { display:inline-flex; align-items:center; gap:6px; border:1px solid #e5e7eb; background:#fff; border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer; font-family:inherit; color:#374151; }
+  .kal-chip i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .kal-chip.mati { opacity:.4; }
+  .kal-agenda h3 { font-size:15px; margin:0 0 2px; color:#14301f; }
+  .kal-agenda .sub { font-size:12px; color:#6b7280; margin-bottom:12px; }
+  .kal-item { border-left:4px solid #ccc; background:#f9fafb; border-radius:8px; padding:9px 12px; margin-bottom:8px; }
+  .kal-item .jenis { font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#6b7280; }
+  .kal-item .judul { font-size:14px; font-weight:600; color:#111827; margin:2px 0; }
+  .kal-item .meta { font-size:12px; color:#6b7280; white-space:pre-wrap; }
+  .kal-item a.judul { text-decoration:none; display:block; }
+  .kal-item a.judul:hover { text-decoration:underline; }
+  .kal-status { display:inline-block; font-size:11px; font-weight:600; border-radius:999px; padding:2px 9px; margin-top:4px; background:#e5e7eb; color:#374151; }
+  .kal-status.telat { background:#fee2e2; color:#b91c1c; }
+  .kal-status.ok { background:#dcfce7; color:#166534; }
+  .kal-aksi { margin-top:6px; display:flex; gap:10px; font-size:12px; }
+  .kal-aksi a, .kal-aksi button { color:#1f6b2f; background:none; border:none; padding:0; cursor:pointer; font-family:inherit; font-size:12px; text-decoration:underline; }
+  .kal-aksi button.hapus { color:#b91c1c; }
+  .kal-kosong { color:#9ca3af; font-size:13px; padding:18px 0; text-align:center; }
+  @media (max-width: 560px) { .kal-sel { min-height:58px; padding:4px; } .kal-jml { display:none; } }
+</style>
+
+<div class="kal-wrap">
+  <div class="kal-kartu">
+    <div class="kal-kepala">
+      <h2>{{ bulan_label }}</h2>
+      <a class="kal-tombol" href="?bulan={{ bulan_sebelum }}" title="Bulan sebelumnya">&lsaquo;</a>
+      <a class="kal-tombol" href="?bulan={{ bulan_ini_param }}">Hari ini</a>
+      <a class="kal-tombol" href="?bulan={{ bulan_sesudah }}" title="Bulan berikutnya">&rsaquo;</a>
+      {% if bisa_kelola %}<a class="kal-tombol kal-utama" href="{% url 'ruang_kerja:acara_tambah' %}">+ Tambah agenda</a>{% endif %}
+    </div>
+    <div class="kal-saring" id="kal-saring"></div>
+    <div class="kal-grid">
+      {% for h in nama_hari %}<div class="kal-hari-nama">{{ h }}</div>{% endfor %}
+      {% for pekan in minggu %}{% for d in pekan %}
+      <button type="button" class="kal-sel{% if not d.bulan_ini %} luar{% endif %}{% if d.akhir_pekan %} pekan{% endif %}{% if d.hari_ini %} ini{% endif %}" data-tgl="{{ d.iso }}" aria-label="{{ d.tanggal|date:'j F Y' }}, {{ d.jumlah }} agenda">
+        <span class="kal-angka">{{ d.tanggal.day }}</span>
+        <span class="kal-titik">{% for j in d.titik %}<i class="j-{{ j }}"></i>{% endfor %}</span>
+        {% if d.jumlah %}<span class="kal-jml">{{ d.jumlah }} agenda</span>{% endif %}
+      </button>
+      {% endfor %}{% endfor %}
+    </div>
+  </div>
+
+  <div class="kal-kartu kal-agenda" id="kal-agenda" aria-live="polite">
+    <h3 id="kal-judul"></h3>
+    <div class="sub" id="kal-sub"></div>
+    <div id="kal-daftar"></div>
+  </div>
+</div>
+
+{{ data|json_script:"data-kalender" }}
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('data-kalender').textContent);
+  var tampil = {};
+  data.dipakai.forEach(function (j) { tampil[j] = true; });
+  var terpilih = data.terpilih;
+  var urlUbah = "{% url 'ruang_kerja:acara_tambah' %}";
+  var token = "{{ csrf_token }}";
+  var bisaKelola = {{ bisa_kelola|yesno:"true,false" }};
+
+  function el(tag, kelas, teks) {
+    var e = document.createElement(tag);
+    if (kelas) e.className = kelas;
+    if (teks) e.textContent = teks;
+    return e;
+  }
+
+  function chip() {
+    var kotak = document.getElementById('kal-saring');
+    kotak.textContent = '';
+    data.dipakai.forEach(function (j) {
+      var c = el('button', 'kal-chip' + (tampil[j] ? '' : ' mati'));
+      c.type = 'button';
+      var t = el('i', 'j-' + j);
+      c.appendChild(t);
+      c.appendChild(document.createTextNode(data.label[j]));
+      c.addEventListener('click', function () { tampil[j] = !tampil[j]; chip(); isi(); });
+      kotak.appendChild(c);
+    });
+  }
+
+  function formatTanggal(iso) {
+    var p = iso.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    var hari = data.hari[(d.getDay() + 6) % 7];
+    return hari + ', ' + p[2] + ' ' + data.bulan[p[1]] + ' ' + p[0];
+  }
+
+  function isi() {
+    document.querySelectorAll('.kal-sel').forEach(function (s) {
+      s.classList.toggle('pilih', s.dataset.tgl === terpilih);
+    });
+    document.getElementById('kal-judul').textContent = formatTanggal(terpilih);
+    var semua = (data.kejadian[terpilih] || []);
+    var daftar = semua.filter(function (e) { return tampil[e.jenis]; });
+    document.getElementById('kal-sub').textContent = daftar.length ? daftar.length + ' agenda' : '';
+    var kotak = document.getElementById('kal-daftar');
+    kotak.textContent = '';
+    if (!daftar.length) {
+      kotak.appendChild(el('div', 'kal-kosong', semua.length ? 'Semua agenda hari ini disembunyikan oleh filter.' : 'Tidak ada agenda di hari ini.'));
+    }
+    daftar.forEach(function (e) {
+      var k = el('div', 'kal-item');
+      k.appendChild(el('div', 'jenis', data.label[e.jenis] + (e.jam ? '  ·  ' + e.jam : '')));
+      var judul = e.url ? el('a', 'judul', e.judul) : el('div', 'judul', e.judul);
+      if (e.url) judul.href = e.url;
+      k.appendChild(judul);
+      if (e.detail) k.appendChild(el('div', 'meta', e.detail));
+      if (e.status) {
+        var s = el('span', 'kal-status' + (e.telat ? ' telat' : (e.status === 'Sudah dikumpulkan' || e.status === 'Selesai' ? ' ok' : '')), e.telat ? e.status + ' (lewat tenggat)' : e.status);
+        k.appendChild(s);
+      }
+      if (e.acara_id && bisaKelola) {
+        var aksi = el('div', 'kal-aksi');
+        var ubah = el('a', '', 'Ubah');
+        ubah.href = urlUbah.replace('tambah/', e.acara_id + '/edit/');
+        aksi.appendChild(ubah);
+        var f = el('form'); f.method = 'post'; f.action = urlUbah.replace('tambah/', e.acara_id + '/hapus/');
+        var tk = el('input'); tk.type = 'hidden'; tk.name = 'csrfmiddlewaretoken'; tk.value = token; f.appendChild(tk);
+        var b = el('button', 'hapus', 'Hapus'); b.type = 'submit';
+        f.addEventListener('submit', function (ev) { if (!confirm('Hapus agenda "' + e.judul + '"?')) ev.preventDefault(); });
+        f.appendChild(b); aksi.appendChild(f);
+        k.appendChild(aksi);
+      }
+      var bar = el('span'); bar.className = 'j-' + e.jenis; bar.style.display = 'none';
+      document.body.appendChild(bar);
+      k.style.borderLeftColor = getComputedStyle(bar).backgroundColor;
+      document.body.removeChild(bar);
+      kotak.appendChild(k);
+    });
+    if (bisaKelola) {
+      var tambah = el('a', 'kal-tombol', '+ Tambah agenda di tanggal ini');
+      tambah.href = urlUbah + '?tanggal=' + terpilih;
+      tambah.style.marginTop = '6px';
+      kotak.appendChild(tambah);
+    }
+  }
+
+  document.querySelectorAll('.kal-sel').forEach(function (s) {
+    s.addEventListener('click', function () { terpilih = s.dataset.tgl; isi(); });
+  });
+  chip();
+  isi();
+})();
+</script>
+{% endblock %}

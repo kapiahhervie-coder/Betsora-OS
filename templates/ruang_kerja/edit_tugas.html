@@ -15,6 +15,9 @@
       <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Instruksi</label>
       <textarea name="instruksi" rows="4" required class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">{{ tugas.instruksi }}</textarea>
     </div>
+    {% if tugas.jenis == 'esai' %}
+    {% include 'ruang_kerja/_soal_esai_form.html' %}
+    {% endif %}
     <div>
       <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Batas Waktu (opsional)</label>
       <input type="datetime-local" name="deadline" value="{{ tugas.deadline|date:'Y-m-d\TH:i' }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">

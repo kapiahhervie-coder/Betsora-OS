@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Jadwal Pelajaran{% endblock %}
+{% block page_title %}Jadwal Pelajaran{% endblock %}
+{% block content %}
+<style>
+  .jd-atas { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .jd-atas select { border:1px solid #d1d5db; border-radius:8px; padding:8px 12px; font-size:14px; font-family:inherit; background:#fff; min-width:220px; }
+  .jd-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid #d1d5db; background:#fff; color:#374151; border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; font-family:inherit; }
+  .jd-btn.utama { background:#1f6b2f; border-color:#1f6b2f; color:#fff; }
+  .jd-spacer { flex:1; }
+  .jd-judul-cetak { display:none; }
+  .jd-bungkus { background:#fff; border:1px solid #e5e7eb; border-radius:14px; overflow-x:auto; }
+  .jd-grid { display:flex; min-width:720px; }
+  .jd-sumbu { width:54px; flex:none; position:relative; margin-top:38px; }
+  .jd-sumbu span { position:absolute; right:8px; transform:translateY(-50%); font-size:11px; color:#6b7280; font-variant-numeric:tabular-nums; }
+  .jd-kolom { flex:1; min-width:0; border-left:1px solid #eef0f2; }
+  .jd-kepala { height:38px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#14301f; border-bottom:1px solid #e5e7eb; }
+  .jd-kolom.ini .jd-kepala { background:#1f6b2f; color:#fff; }
+  .jd-badan { position:relative; background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 59px, #eef0f2 59px, #eef0f2 60px); }
+  .jd-blok { position:absolute; box-sizing:border-box; padding:4px 7px; border-radius:7px; border-left:4px solid; overflow:hidden; font-size:12px; line-height:1.3; text-decoration:none; color:inherit; }
+  .jd-blok b { display:block; font-size:12.5px; }
+  .jd-blok .jm { font-size:11px; opacity:.85; font-variant-numeric:tabular-nums; }
+  .jd-blok.bisa:hover { box-shadow:0 2px 8px rgba(0,0,0,.18); z-index:5; }
+  .w0{background:#dbeafe;border-color:#2563eb;color:#1e3a8a} .w1{background:#dcfce7;border-color:#16a34a;color:#14532d}
+  .w2{background:#fef3c7;border-color:#d97706;color:#78350f} .w3{background:#fce7f3;border-color:#db2777;color:#831843}
+  .w4{background:#ede9fe;border-color:#7c3aed;color:#4c1d95} .w5{background:#ccfbf1;border-color:#0d9488;color:#134e4a}
+  .w6{background:#ffedd5;border-color:#ea580c;color:#7c2d12} .w7{background:#e0e7ff;border-color:#4f46e5;color:#312e81}
+  .jd-kosong { padding:34px 20px; text-align:center; color:#6b7280; font-size:14px; }
+  @media print {
+    aside, nav, header, .no-print { display:none !important; }
+    .jd-judul-cetak { display:block; font-size:18px; font-weight:700; margin-bottom:10px; }
+    .jd-bungkus { border:none; overflow:visible; }
+    .jd-blok, .jd-kepala { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+<div class="jd-judul-cetak">Jadwal Pelajaran - {{ label_tampil }}</div>
+<div class="jd-atas no-print">
+  {% if staf %}
+  <form method="get"><select name="tampil" aria-label="Tampilan jadwal" onchange="this.form.submit()">
+    {% for nilai, label in opsi %}<option value="{{ nilai }}" {% if nilai == tampil %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select><noscript><button type="submit" class="jd-btn">Tampilkan</button></noscript></form>
+  {% endif %}
+  <span class="jd-spacer"></span>
+  <button type="button" class="jd-btn" onclick="window.print()"><i class="ti ti-printer"></i>Cetak</button>
+  {% if bisa_kelola %}<a class="jd-btn utama" href="{% url 'ruang_kerja:jadwal_tambah' %}"><i class="ti ti-plus"></i>Tambah jadwal</a>{% endif %}
+</div>
+<div class="jd-bungkus">
+  {% if kosong %}
+  <div class="jd-kosong">Belum ada jadwal{% if bisa_kelola %}. Klik "Tambah jadwal" untuk mulai menyusun.{% else %} untuk kelas yang kamu ikuti.{% endif %}</div>
+  {% endif %}
+  <div class="jd-grid">
+    <div class="jd-sumbu" style="height:{{ tinggi }}px">{% for j in jam_label %}<span style="top:{{ j.atas }}px">{{ j.teks }}</span>{% endfor %}</div>
+    {% for k in kolom %}
+    <div class="jd-kolom {% if k.hari_ini %}ini{% endif %}">
+      <div class="jd-kepala">{{ k.nama }}</div>
+      <div class="jd-badan" style="height:{{ tinggi }}px">
+        {% for b in k.blok %}
+        {% if b.bisa_ubah %}<a href="{% url 'ruang_kerja:jadwal_edit' b.id %}" class="jd-blok bisa w{{ b.warna }}" title="Klik untuk ubah atau hapus"
+        {% else %}<div class="jd-blok w{{ b.warna }}"{% endif %}
+          style="top:{{ b.atas }}px;height:{{ b.tinggi }}px;left:calc({{ b.kiri }}% + 2px);width:calc({{ b.lebar }}% - 4px)">
+          <b>{{ b.mapel }}</b><span class="jm">{{ b.jam }}</span><div>{{ b.sub }}{% if b.ruangan %} · {{ b.ruangan }}{% endif %}</div>
+        {% if b.bisa_ubah %}</a>{% else %}</div>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

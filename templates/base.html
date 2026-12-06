@@ -84,6 +84,12 @@ tailwind.config = {
     <a href="{% url 'perpustakaan:peta' %}" class="nav-link {% if request.resolver_match.app_name == 'perpustakaan' %}active{% endif %}" style="padding-left:28px; font-size:12.5px;">
       <i class="ti ti-books" style="font-size:15px"></i>Perpustakaan
     </a>
+    <a href="{% url 'ruang_kerja:kalender' %}" class="nav-link {% if request.resolver_match.url_name == 'kalender' or request.resolver_match.url_name == 'acara_tambah' or request.resolver_match.url_name == 'acara_edit' %}active{% endif %}" style="padding-left:28px; font-size:12.5px;">
+      <i class="ti ti-calendar-event" style="font-size:15px"></i>Kalender
+    </a>
+    <a href="{% url 'ruang_kerja:jadwal' %}" class="nav-link {% if request.resolver_match.url_name == 'jadwal' or request.resolver_match.url_name == 'jadwal_tambah' or request.resolver_match.url_name == 'jadwal_edit' %}active{% endif %}" style="padding-left:28px; font-size:12.5px;">
+      <i class="ti ti-clock-hour-4" style="font-size:15px"></i>Jadwal Pelajaran
+    </a>
     {% if user.role != "orangtua" %}
     <a href="{% url 'kuis:home' %}" class="nav-link {% if request.resolver_match.app_name == 'kuis' %}active{% endif %}" style="padding-left:28px; font-size:12.5px;">
       <i class="ti ti-device-gamepad-2" style="font-size:15px"></i>Quiz Battle
@@ -124,7 +130,14 @@ tailwind.config = {
     </a>
     {% endif %}
 
-    {% if user.role != "orangtua" %}
+    {% if user.role == "siswa" %}
+    <p class="nav-section">Pembelajaran</p>
+    <a href="{% url 'ruang_kerja:daftar' %}" class="nav-link {% if request.resolver_match.app_name == 'ruang_kerja' %}active{% endif %}">
+      <i class="ti ti-book-2" style="font-size:16px"></i>
+      <span style="flex:1;">{{ pengaturan.label_ruang_kerja }}</span>
+      {% if total_belum_dibaca %}<span style="background:#dc2626; color:white; font-size:10px; font-weight:700; padding:1px 6px; border-radius:10px;">{{ total_belum_dibaca }}</span>{% endif %}
+    </a>
+    {% elif user.role != "orangtua" %}
     <p class="nav-section">Pembelajaran</p>
     <div>
       <button type="button" onclick="toggleKelasDropdown(this)" class="nav-link {% if request.resolver_match.app_name == 'ruang_kerja' %}active{% endif %}" style="width:100%; border:none; background:none; cursor:pointer; text-align:left; font-family:inherit;">

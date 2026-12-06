@@ -53,7 +53,7 @@ class RuangKerja(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.mapel} - Kelas {self.kelas}"
+        return f"{self.mapel} - {self.label_kelas}"
 
     def get_jenjang(self):
         """Jenjang pilihan guru, atau tebakan dari nama kelas ('3', 'Kelas III', 'X-1')."""
@@ -381,6 +381,83 @@ class SubmisiTugas(models.Model):
 
     def __str__(self):
         return f"{self.siswa.nama} - {self.tugas.judul}"
+
+
+class Acara(models.Model):
+    """Agenda di kalender: acara, ujian, rapat, atau libur. ruang_kerja kosong = untuk seluruh sekolah."""
+    objects = SekolahManager()
+
+    JENIS_CHOICES = [('acara', 'Acara'), ('ujian', 'Ujian'), ('rapat', 'Rapat'), ('libur', 'Libur')]
+
+    sekolah = models.ForeignKey('accounts.Sekolah', on_delete=models.PROTECT, null=True, blank=True)
+    judul = models.CharField(max_length=150)
+    jenis = models.CharField(max_length=10, choices=JENIS_CHOICES, default='acara')
+    tanggal_mulai = models.DateField()
+    tanggal_selesai = models.DateField(null=True, blank=True)
+    jam_mulai = models.TimeField(null=True, blank=True)
+    jam_selesai = models.TimeField(null=True, blank=True)
+    deskripsi = models.TextField(blank=True)
+    ruang_kerja = models.ForeignKey(RuangKerja, on_delete=models.CASCADE, null=True, blank=True, related_name='acara')
+    dibuat_oleh = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='acara_dibuat')
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['tanggal_mulai', 'jam_mulai', 'id']
+
+    def __str__(self):
+        return f"{self.judul} ({self.tanggal_mulai})"
+
+
+class JadwalPelajaran(models.Model):
+    """Satu slot jadwal mingguan: ruang kerja (mapel + kelas + guru) pada hari dan jam tertentu."""
+    objects = SekolahManager('ruang_kerja__sekolah', guru=('ruang', 'ruang_kerja'))
+
+    HARI_CHOICES = [(0, 'Senin'), (1, 'Selasa'), (2, 'Rabu'), (3, 'Kamis'), (4, 'Jumat'), (5, 'Sabtu')]
+
+    ruang_kerja = models.ForeignKey(RuangKerja, on_delete=models.CASCADE, related_name='jadwal')
+    hari = models.PositiveSmallIntegerField(choices=HARI_CHOICES)
+    jam_mulai = models.TimeField()
+    jam_selesai = models.TimeField()
+    ruangan = models.CharField(max_length=60, blank=True)
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['hari', 'jam_mulai', 'id']
+
+    def __str__(self):
+        return f"{self.get_hari_display()} {self.jam_mulai:%H.%M}-{self.jam_selesai:%H.%M} {self.ruang_kerja}"
+
+
+class SoalEsai(models.Model):
+    """Satu pertanyaan pada tugas jenis esai. Tugas esai boleh punya beberapa pertanyaan,
+    masing-masing dijawab siswa di kolomnya sendiri."""
+    objects = SekolahManager('tugas__ruang_kerja__sekolah', guru=('ruang', 'tugas__ruang_kerja'))
+
+    tugas = models.ForeignKey(Tugas, on_delete=models.CASCADE, related_name='soal_esai')
+    pertanyaan = models.TextField()
+    urutan = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['urutan', 'id']
+
+    def __str__(self):
+        return self.pertanyaan[:50]
+
+
+class JawabanEsai(models.Model):
+    """Jawaban siswa untuk satu pertanyaan esai, beserta insight (komentar) dari guru."""
+    objects = SekolahManager('submisi__tugas__ruang_kerja__sekolah', guru=('ruang', 'submisi__tugas__ruang_kerja'))
+
+    submisi = models.ForeignKey(SubmisiTugas, on_delete=models.CASCADE, related_name='jawaban_esai')
+    soal = models.ForeignKey(SoalEsai, on_delete=models.CASCADE, related_name='jawaban')
+    teks = models.TextField(blank=True)
+    insight = models.TextField(blank=True, help_text='Komentar guru untuk jawaban ini')
+
+    class Meta:
+        unique_together = ['submisi', 'soal']
+
+    def __str__(self):
+        return f"{self.submisi} - {self.soal}"
 
 
 class Diskusi(models.Model):

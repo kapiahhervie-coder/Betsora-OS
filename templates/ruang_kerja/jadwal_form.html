@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{% if entri %}Ubah jadwal{% else %}Tambah jadwal{% endif %}{% endblock %}
+{% block page_title %}{% if entri %}Ubah jadwal{% else %}Tambah jadwal{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .jf-kartu { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:22px; max-width:640px; }
+  .jf-kartu label.t { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#6b7280; margin:14px 0 5px; }
+  .jf-kartu input[type=text], .jf-kartu input[type=time], .jf-kartu select { width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:8px; padding:9px 12px; font-size:14px; font-family:inherit; background:#fff; }
+  .jf-baris { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .jf-hari { display:flex; flex-wrap:wrap; gap:8px; }
+  .jf-hari label { display:inline-flex; align-items:center; gap:6px; border:1px solid #d1d5db; border-radius:999px; padding:6px 14px; font-size:14px; cursor:pointer; }
+  .jf-tombol { margin-top:20px; display:flex; gap:10px; align-items:center; }
+  .jf-tombol button { background:#1f6b2f; color:#fff; border:none; border-radius:8px; padding:10px 20px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .jf-tombol a { padding:10px 16px; color:#374151; text-decoration:none; }
+  .jf-hapus { margin-top:14px; max-width:640px; }
+  .jf-hapus button { background:#fff; color:#b91c1c; border:1px solid #fca5a5; border-radius:8px; padding:8px 16px; cursor:pointer; font-family:inherit; }
+</style>
+<div class="mb-4"><a href="{% url 'ruang_kerja:jadwal' %}" class="text-sm text-[#3C8C1F] hover:underline">&larr; Kembali ke Jadwal</a></div>
+<form method="post" class="jf-kartu">
+  {% csrf_token %}
+  <label class="t" for="ruang" style="margin-top:0;">Mata pelajaran dan kelas</label>
+  <select id="ruang" name="ruang" required>
+    <option value="">Pilih...</option>
+    {% for r in ruang_list %}<option value="{{ r.id }}" {% if nilai.ruang == r.id %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
+  </select>
+  <label class="t">{% if entri %}Hari{% else %}Hari (boleh lebih dari satu){% endif %}</label>
+  <div class="jf-hari">
+    {% for h, nama in hari_choices %}
+    <label>{% if entri %}<input type="radio" name="hari" value="{{ h }}" {% if h|stringformat:"s" in nilai.hari %}checked{% endif %}>{% else %}<input type="checkbox" name="hari" value="{{ h }}" {% if h|stringformat:"s" in nilai.hari %}checked{% endif %}>{% endif %}{{ nama }}</label>
+    {% endfor %}
+  </div>
+  <div class="jf-baris">
+    <div><label class="t" for="jam_mulai">Jam mulai</label><input id="jam_mulai" type="time" name="jam_mulai" value="{{ nilai.jam_mulai }}" required></div>
+    <div><label class="t" for="jam_selesai">Jam selesai</label><input id="jam_selesai" type="time" name="jam_selesai" value="{{ nilai.jam_selesai }}" required></div>
+  </div>
+  <label class="t" for="ruangan">Ruangan (opsional)</label>
+  <input id="ruangan" type="text" name="ruangan" value="{{ nilai.ruangan }}" maxlength="60" placeholder="Contoh: Lab Komputer">
+  <div class="jf-tombol"><button type="submit">Simpan</button><a href="{% url 'ruang_kerja:jadwal' %}">Batal</a></div>
+</form>
+{% if entri %}
+<form method="post" action="{% url 'ruang_kerja:jadwal_hapus' entri.id %}" class="jf-hapus" onsubmit="return confirm('Hapus jadwal ini?');">
+  {% csrf_token %}<button type="submit">Hapus jadwal</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,7 +1,7 @@
 ﻿{% extends "base.html" %}
 {% load chat_filters %}
 {% block title %}Forum Diskusi - {{ ruang.mapel }}{% endblock %}
-{% block page_title %}Forum Diskusi - {{ ruang.mapel }} Kelas {{ ruang.kelas }}{% endblock %}
+{% block page_title %}Forum Diskusi - {{ ruang.mapel }} {{ ruang.label_kelas }}{% endblock %}
 {% block content %}
 
 <style>
@@ -39,7 +39,7 @@
     <div class="chat-avatar">&#128172;</div>
     <div>
       <p style="font-weight:600; font-size:14px;">Forum Diskusi</p>
-      <p style="font-size:11px; color:#B2D8D8;">Kelas {{ ruang.kelas }} &middot; {{ pesan_list.count }} pesan</p>
+      <p style="font-size:11px; color:#B2D8D8;">{{ ruang.label_kelas }} &middot; {{ pesan_list.count }} pesan</p>
     </div>
   </div>
 

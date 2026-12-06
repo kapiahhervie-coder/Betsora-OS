@@ -53,7 +53,9 @@ class BatasiAksesOrangTuaMiddleware:
                 misi + 'foto/',       # foto catatan (izin per-anak dicek di view)
             ))
             is_portofolio_anak = request.method in ('GET', 'HEAD') and self._portofolio_anak(request.path, user)
+            # Kalender: orang tua hanya boleh melihat (GET), isinya sudah disaring ke milik anaknya.
+            is_kalender = request.method in ('GET', 'HEAD') and request.path in (reverse('ruang_kerja:kalender'), reverse('ruang_kerja:jadwal'))
             if (request.path not in allowed_paths and not is_media_or_static
-                    and not is_misi_orangtua and not is_portofolio_anak):
+                    and not is_misi_orangtua and not is_portofolio_anak and not is_kalender):
                 return redirect('accounts:dashboard_orangtua')
         return self.get_response(request)

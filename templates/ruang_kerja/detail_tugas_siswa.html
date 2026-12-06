@@ -25,7 +25,23 @@
     <h3 class="font-semibold text-gray-800 text-base">Jawaban Kamu</h3>
     <span class="text-xs text-[#4FA82E] bg-[#EAF7DE] px-3 py-1 rounded-full font-medium">Sudah dikumpulkan</span>
   </div>
-  {% if submisi.teks_jawaban %}
+  {% if rincian and ada_jawaban_esai %}
+  {% for r in rincian %}
+  <div style="margin-bottom:14px;">
+    <p class="text-xs font-semibold text-gray-500 mb-1">Pertanyaan {{ r.nomor }}</p>
+    <p class="text-sm text-gray-800 mb-2" style="white-space:pre-wrap; margin-top:0;">{{ r.soal.pertanyaan }}</p>
+    <div style="background:#f9fafb; border-radius:10px; padding:14px 16px;">
+      <p class="text-sm text-gray-700 leading-relaxed" style="white-space:pre-wrap; margin:0;">{% if r.jawaban and r.jawaban.teks %}{{ r.jawaban.teks }}{% else %}<span class="text-gray-400">(tidak dijawab)</span>{% endif %}</p>
+    </div>
+    {% if r.jawaban and r.jawaban.insight %}
+    <div style="margin-top:8px; background:#F0FDF4; border:1.5px solid #86EFAC; border-radius:10px; padding:10px 14px;">
+      <p style="font-size:12px; font-weight:700; color:#166534; margin:0 0 4px;">&#128161; Insight dari guru</p>
+      <p class="text-sm text-gray-700" style="white-space:pre-wrap; margin:0;">{{ r.jawaban.insight }}</p>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% elif submisi.teks_jawaban %}
   <div style="background:#f9fafb; border-radius:10px; padding:16px 18px;">
     <p class="text-sm text-gray-700 leading-relaxed" style="white-space:pre-wrap; margin:0;">{{ submisi.teks_jawaban }}</p>
   </div>
@@ -38,7 +54,7 @@
   <p class="text-xs text-gray-400 mt-4">Dikumpulkan: {{ submisi.dikirim_pada|date:"d M Y, H:i" }}</p>
 </div>
 
-{% if submisi.nilai %}
+{% if submisi.nilai != None %}
 <div class="card p-6" style="background:#EAF7DE; border:1px solid #C5DBC5;">
   <p class="text-xs font-semibold text-[#3C8C1F] uppercase tracking-wide mb-2">Nilai Kamu</p>
   <p class="font-serif text-4xl text-[#3C8C1F] font-bold" style="margin:0;">{{ submisi.nilai }}<span class="text-lg font-normal text-gray-500"> / {{ tugas.nilai_maksimal }}</span></p>
@@ -59,12 +75,21 @@
   <p class="text-xs text-gray-400 mb-5">Isi jawabanmu di bawah ini, lalu klik Kumpulkan Tugas.</p>
   <form method="POST" enctype="multipart/form-data" class="space-y-5">
     {% csrf_token %}
+    {% if rincian %}
+    {% for r in rincian %}
+    <div>
+      <label class="block text-sm font-semibold text-gray-700 mb-1" for="jawaban_{{ r.soal.id }}">{{ r.nomor }}. <span style="white-space:pre-wrap; font-weight:600;">{{ r.soal.pertanyaan }}</span></label>
+      <textarea id="jawaban_{{ r.soal.id }}" name="jawaban_{{ r.soal.id }}" rows="5" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#3C8C1F] focus:border-[#3C8C1F]" placeholder="Tulis jawabanmu di sini...">{% if r.jawaban %}{{ r.jawaban.teks }}{% endif %}</textarea>
+    </div>
+    {% endfor %}
+    {% else %}
     <div>
       <label class="block text-sm font-semibold text-gray-700 mb-2">Jawaban teks</label>
       <textarea name="teks_jawaban" rows="8" class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#3C8C1F] focus:border-[#3C8C1F]" placeholder="Tulis jawabanmu di sini..."></textarea>
     </div>
+    {% endif %}
     <div>
-      <label class="block text-sm font-semibold text-gray-700 mb-2">Atau lampirkan file</label>
+      <label class="block text-sm font-semibold text-gray-700 mb-2">{% if rincian %}Lampiran file (opsional){% else %}Atau lampirkan file{% endif %}</label>
       <input type="file" name="file_jawaban" class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#EAF7DE] file:text-[#3C8C1F]">
     </div>
     <button type="submit" class="btn-primary w-full justify-center" style="padding:12px;">Kumpulkan Tugas</button>

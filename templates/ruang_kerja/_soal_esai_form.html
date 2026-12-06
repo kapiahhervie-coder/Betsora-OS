@@ -1,0 +1,45 @@
+<div data-soal-esai style="border:1.5px dashed #9ca3af; border-radius:10px; padding:12px 14px; background:#fff;">
+  <p style="font-size:12px; font-weight:700; color:#374151; margin:0 0 4px;">Pertanyaan esai</p>
+  <p style="font-size:11px; color:#6b7280; margin:0 0 10px;">Tulis satu atau beberapa pertanyaan. Tiap pertanyaan punya kolom jawaban sendiri untuk siswa, dan Anda bisa memberi insight per jawaban. Kosongkan semuanya bila siswa cukup membaca instruksi lalu mengunggah file.</p>
+  <div class="se-daftar" style="display:flex; flex-direction:column; gap:8px;">
+    {% for s in soal_esai %}
+    <div class="se-baris" style="display:flex; gap:8px; align-items:flex-start;">
+      <input type="hidden" name="soal_id" value="{{ s.id }}">
+      <textarea name="pertanyaan" rows="2" placeholder="Tulis pertanyaan..." style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; font-family:inherit; resize:vertical;">{{ s.pertanyaan }}</textarea>
+      <button type="button" class="se-hapus" title="Hapus pertanyaan" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; width:30px; height:30px; cursor:pointer; font-size:16px; line-height:1;">&times;</button>
+    </div>
+    {% endfor %}
+  </div>
+  <button type="button" class="se-tambah" style="margin-top:10px; background:#EAF7DE; color:#3C8C1F; border:none; border-radius:6px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer;">+ Tambah pertanyaan</button>
+  {% if soal_esai %}<p style="font-size:11px; color:#b45309; margin:8px 0 0;">Menghapus pertanyaan juga menghapus jawaban siswa untuk pertanyaan itu.</p>{% endif %}
+</div>
+<script>
+(function () {
+  var kotak = document.currentScript.previousElementSibling;
+  var form = kotak.closest('form');
+  var daftar = kotak.querySelector('.se-daftar');
+  function baris() {
+    var b = document.createElement('div');
+    b.className = 'se-baris';
+    b.style.cssText = 'display:flex; gap:8px; align-items:flex-start;';
+    b.innerHTML = '<input type="hidden" name="soal_id" value="">' +
+      '<textarea name="pertanyaan" rows="2" placeholder="Tulis pertanyaan..." style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:8px 12px; font-size:13px; font-family:inherit; resize:vertical;"></textarea>' +
+      '<button type="button" class="se-hapus" title="Hapus pertanyaan" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; width:30px; height:30px; cursor:pointer; font-size:16px; line-height:1;">&times;</button>';
+    daftar.appendChild(b);
+    return b;
+  }
+  kotak.querySelector('.se-tambah').addEventListener('click', function () { baris().querySelector('textarea').focus(); });
+  daftar.addEventListener('click', function (e) {
+    if (e.target.classList.contains('se-hapus')) e.target.closest('.se-baris').remove();
+  });
+  var jenis = form ? form.querySelector('select[name="jenis"]') : null;
+  function atur() {
+    var tampil = !jenis || jenis.value === 'esai';
+    kotak.style.display = tampil ? 'block' : 'none';
+    Array.prototype.forEach.call(kotak.querySelectorAll('textarea, input'), function (el) { el.disabled = !tampil; });
+    if (tampil && !daftar.children.length && jenis) baris();
+  }
+  if (jenis) jenis.addEventListener('change', atur);
+  atur();
+})();
+</script>

@@ -3,8 +3,9 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from accounts.models import Siswa
+from decimal import Decimal, InvalidOperation
 from django.db.models import Avg
-from .models import RuangKerja, Materi, SubMateri, Pengumuman, Tugas, SubmisiTugas, AnggotaRuangKerja, MataPelajaran, Kelas, CatatanRapor, RefleksiTopik, PenilaianTopik, SoalPG, OpsiPG, JawabanPG
+from .models import RuangKerja, Materi, SubMateri, Pengumuman, Tugas, SubmisiTugas, AnggotaRuangKerja, MataPelajaran, Kelas, CatatanRapor, RefleksiTopik, PenilaianTopik, SoalPG, OpsiPG, JawabanPG, SoalEsai, JawabanEsai
 
 
 def _bukan_staf(user):
@@ -204,6 +205,34 @@ def _materi_dari_form(request, ruang):
     return Materi.objects.filter(id=materi_id, ruang_kerja=ruang).first()
 
 
+def _simpan_soal_esai(request, tugas):
+    """Sinkronkan daftar pertanyaan esai dengan isian form (soal_id[] dan pertanyaan[] berpasangan).
+    Baris yang dihapus guru (tidak dikirim, atau teksnya dikosongkan) ikut dihapus beserta jawabannya."""
+    if tugas.jenis != 'esai':
+        return
+    ids = request.POST.getlist('soal_id')
+    teks = request.POST.getlist('pertanyaan')
+    ada = {s.id: s for s in tugas.soal_esai.all()}
+    dipakai = set()
+    urutan = 0
+    for sid, t in zip(ids, teks):
+        t = (t or '').strip()
+        if not t:
+            continue
+        urutan += 1
+        soal = ada.get(int(sid)) if sid.isdigit() else None
+        if soal:
+            soal.pertanyaan = t
+            soal.urutan = urutan
+            soal.save(update_fields=['pertanyaan', 'urutan'])
+            dipakai.add(soal.id)
+        else:
+            dipakai.add(SoalEsai.objects.create(tugas=tugas, pertanyaan=t, urutan=urutan).id)
+    for sid, soal in ada.items():
+        if sid not in dipakai:
+            soal.delete()
+
+
 @login_required
 def tambah_tugas(request, ruang_id):
     ruang = get_object_or_404(RuangKerja, id=ruang_id)
@@ -223,6 +252,7 @@ def tambah_tugas(request, ruang_id):
             dibuat_oleh=request.user,
             materi=_materi_dari_form(request, ruang),
         )
+        _simpan_soal_esai(request, tugas)
         messages.success(request, 'Tugas berhasil dibuat.')
         if jenis == 'pilihan_ganda':
             return redirect('ruang_kerja:kelola_soal', tugas_id=tugas.id)
@@ -255,9 +285,13 @@ def edit_tugas(request, tugas_id):
         if 'materi' in request.POST:
             tugas.materi = _materi_dari_form(request, ruang)
         tugas.save()
+        _simpan_soal_esai(request, tugas)
         messages.success(request, 'Tugas berhasil diperbarui.')
         return redirect('ruang_kerja:detail', ruang_id=ruang.id)
-    return render(request, 'ruang_kerja/edit_tugas.html', {'tugas': tugas, 'ruang': ruang, 'materi_list': ruang.materi.all()})
+    return render(request, 'ruang_kerja/edit_tugas.html', {
+        'tugas': tugas, 'ruang': ruang, 'materi_list': ruang.materi.all(),
+        'soal_esai': tugas.soal_esai.all() if tugas.jenis == 'esai' else [],
+    })
 
 
 @login_required
@@ -315,6 +349,30 @@ def detail_tugas(request, tugas_id):
             })
 
         boleh_kirim = (not submisi) or submisi.boleh_ulang
+        soal_esai = list(tugas.soal_esai.all()) if tugas.jenis == 'esai' else []
+        if soal_esai and request.method == 'POST' and boleh_kirim:
+            jawab = {s.id: (request.POST.get(f'jawaban_{s.id}', '') or '').strip() for s in soal_esai}
+            if not any(jawab.values()) and not request.FILES.get('file_jawaban'):
+                messages.error(request, 'Isi minimal satu jawaban sebelum mengumpulkan.')
+                return redirect('ruang_kerja:detail_tugas', tugas_id=tugas.id)
+            gabungan = '\n\n'.join(f'{n}. {jawab[s.id]}' for n, s in enumerate(soal_esai, 1) if jawab[s.id])
+            if submisi:
+                submisi.teks_jawaban = gabungan
+                if request.FILES.get('file_jawaban'):
+                    submisi.file_jawaban = request.FILES.get('file_jawaban')
+                submisi.boleh_ulang = False
+                submisi.nilai = None
+                submisi.feedback = ''
+                submisi.save()
+            else:
+                submisi = SubmisiTugas.objects.create(
+                    tugas=tugas, siswa=siswa_obj, teks_jawaban=gabungan,
+                    file_jawaban=request.FILES.get('file_jawaban'),
+                )
+            for s in soal_esai:
+                JawabanEsai.objects.update_or_create(submisi=submisi, soal=s, defaults={'teks': jawab[s.id], 'insight': ''})
+            messages.success(request, 'Tugas berhasil dikumpulkan!')
+            return redirect('ruang_kerja:detail_tugas', tugas_id=tugas.id)
         if request.method == 'POST' and boleh_kirim:
             if submisi:
                 submisi.teks_jawaban = request.POST.get('teks_jawaban', '')
@@ -333,8 +391,11 @@ def detail_tugas(request, tugas_id):
                 )
             messages.success(request, 'Tugas berhasil dikumpulkan!')
             return redirect('ruang_kerja:detail_tugas', tugas_id=tugas.id)
+        lama = {j.soal_id: j for j in submisi.jawaban_esai.all()} if submisi else {}
+        rincian = [{'soal': s, 'nomor': n, 'jawaban': lama.get(s.id)} for n, s in enumerate(soal_esai, 1)]
         return render(request, 'ruang_kerja/detail_tugas_siswa.html', {
             'tugas': tugas, 'ruang': ruang, 'submisi': submisi, 'boleh_kirim': boleh_kirim,
+            'rincian': rincian, 'ada_jawaban_esai': bool(lama),
         })
 
     if tugas.jenis == 'kreasi':
@@ -342,8 +403,14 @@ def detail_tugas(request, tugas_id):
         return daftar_karya_guru(request, tugas, ruang)
 
     # Guru - lihat semua submisi
-    submisi_list = tugas.submisi.select_related('siswa').all()
+    submisi_list = tugas.submisi.select_related('siswa').prefetch_related('jawaban_esai').all()
+    soal_esai = list(tugas.soal_esai.all()) if tugas.jenis == 'esai' else []
+    for sub in submisi_list:
+        jw = {j.soal_id: j for j in sub.jawaban_esai.all()}
+        # Pengumpulan lama (sebelum tugas punya pertanyaan) tetap tampil sebagai satu jawaban utuh.
+        sub.rincian = [{'soal': s, 'nomor': n, 'jawaban': jw.get(s.id)} for n, s in enumerate(soal_esai, 1)] if jw else []
     return render(request, 'ruang_kerja/detail_tugas_guru.html', {
+        'soal_esai': soal_esai,
         'tugas': tugas, 'ruang': ruang, 'submisi_list': submisi_list,
     })
 
@@ -355,10 +422,27 @@ def nilai_submisi(request, submisi_id):
         messages.error(request, 'Hanya guru yang dapat memberi nilai.')
         return redirect('ruang_kerja:daftar')
     if request.method == 'POST':
-        submisi.nilai = request.POST.get('nilai')
+        mentah = (request.POST.get('nilai') or '').strip().replace(',', '.')
+        if mentah:
+            try:
+                nilai = Decimal(mentah)
+            except InvalidOperation:
+                messages.error(request, 'Nilai harus berupa angka.')
+                return redirect('ruang_kerja:detail_tugas', tugas_id=submisi.tugas.id)
+            if nilai < 0 or nilai > submisi.tugas.nilai_maksimal:
+                messages.error(request, f'Nilai harus antara 0 dan {submisi.tugas.nilai_maksimal}.')
+                return redirect('ruang_kerja:detail_tugas', tugas_id=submisi.tugas.id)
+            submisi.nilai = nilai
+        else:
+            submisi.nilai = None
         submisi.feedback = request.POST.get('feedback', '')
         submisi.dinilai_pada = timezone.now()
         submisi.save()
+        for j in submisi.jawaban_esai.all():
+            kunci = f'insight_{j.soal_id}'
+            if kunci in request.POST:
+                j.insight = request.POST.get(kunci, '').strip()
+                j.save(update_fields=['insight'])
         messages.success(request, f'Nilai untuk {submisi.siswa.nama} berhasil disimpan.')
     return redirect('ruang_kerja:detail_tugas', tugas_id=submisi.tugas.id)
 

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{% if acara %}Ubah agenda{% else %}Tambah agenda{% endif %}{% endblock %}
+{% block page_title %}{% if acara %}Ubah agenda{% else %}Tambah agenda{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .fa-kartu { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:22px; max-width:640px; }
+  .fa-kartu label { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#6b7280; margin:14px 0 5px; }
+  .fa-kartu input, .fa-kartu select, .fa-kartu textarea { width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:8px; padding:9px 12px; font-size:14px; font-family:inherit; background:#fff; }
+  .fa-baris { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px) { .fa-baris { grid-template-columns:1fr; } }
+  .fa-tombol { margin-top:20px; display:flex; gap:10px; }
+  .fa-tombol button { background:#1f6b2f; color:#fff; border:none; border-radius:8px; padding:10px 20px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .fa-tombol a { padding:10px 16px; color:#374151; text-decoration:none; }
+</style>
+<div class="mb-4"><a href="{% url 'ruang_kerja:kalender' %}" class="text-sm text-[#3C8C1F] hover:underline">&larr; Kembali ke Kalender</a></div>
+<form method="post" class="fa-kartu">
+  {% csrf_token %}
+  <label for="judul" style="margin-top:0;">Judul</label>
+  <input id="judul" name="judul" value="{{ nilai.judul }}" maxlength="150" required placeholder="Contoh: Ujian Tengah Semester">
+  <label for="jenis">Jenis</label>
+  <select id="jenis" name="jenis">{% for k, v in jenis_choices %}<option value="{{ k }}" {% if nilai.jenis == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+  <div class="fa-baris">
+    <div><label for="tanggal_mulai">Tanggal mulai</label><input id="tanggal_mulai" type="date" name="tanggal_mulai" value="{{ nilai.tanggal_mulai }}" required></div>
+    <div><label for="tanggal_selesai">Tanggal selesai (opsional)</label><input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ nilai.tanggal_selesai }}"></div>
+  </div>
+  <div class="fa-baris">
+    <div><label for="jam_mulai">Jam mulai (opsional)</label><input id="jam_mulai" type="time" name="jam_mulai" value="{{ nilai.jam_mulai }}"></div>
+    <div><label for="jam_selesai">Jam selesai (opsional)</label><input id="jam_selesai" type="time" name="jam_selesai" value="{{ nilai.jam_selesai }}"></div>
+  </div>
+  <label for="untuk">Untuk</label>
+  <select id="untuk" name="untuk" required>
+    {% if boleh_sekolah %}<option value="sekolah" {% if nilai.untuk == 'sekolah' %}selected{% endif %}>Seluruh sekolah</option>{% else %}<option value="">Pilih ruang kerja...</option>{% endif %}
+    {% for r in ruang_list %}<option value="{{ r.nilai }}" {% if nilai.untuk == r.nilai %}selected{% endif %}>{{ r.label }}</option>{% endfor %}
+  </select>
+  <label for="deskripsi">Keterangan (opsional)</label>
+  <textarea id="deskripsi" name="deskripsi" rows="3">{{ nilai.deskripsi }}</textarea>
+  <div class="fa-tombol"><button type="submit">Simpan</button><a href="{% url 'ruang_kerja:kalender' %}">Batal</a></div>
+</form>
+{% endblock %}

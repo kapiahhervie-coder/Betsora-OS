@@ -17,7 +17,7 @@
         {{ ruang.mapel|slice:':2'|upper }}
       </div>
       {% if request.user.role != 'siswa' %}
-      <form method="POST" action="{% url 'ruang_kerja:hapus_ruang_kerja' ruang.id %}" onsubmit="return confirm('Hapus ruang kerja {{ ruang.mapel }} Kelas {{ ruang.kelas }}? Semua materi, tugas, dan pengumuman di dalamnya akan ikut terhapus.')">
+      <form method="POST" action="{% url 'ruang_kerja:hapus_ruang_kerja' ruang.id %}" onsubmit="return confirm('Hapus ruang kerja {{ ruang.mapel }} {{ ruang.label_kelas }}? Semua materi, tugas, dan pengumuman di dalamnya akan ikut terhapus.')">
         {% csrf_token %}
         <button type="submit" class="text-gray-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition" title="Hapus Ruang Kerja">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,7 +32,7 @@
       <h3 class="text-lg font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors">
         {{ ruang.mapel }}
       </h3>
-      <p class="text-xs font-medium text-emerald-800 mt-0.5">Kelas {{ ruang.kelas }}</p>
+      <p class="text-xs font-medium text-emerald-800 mt-0.5">{{ ruang.label_kelas }}</p>
     </a>
 
     <div class="mt-4 pt-3 border-t border-gray-100 flex items-center gap-1.5 text-xs text-gray-500">

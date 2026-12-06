@@ -1,10 +1,18 @@
 ﻿from django.urls import path
-from . import views, rapor_keseluruhan, rapor_semester
+from . import views, rapor_keseluruhan, rapor_semester, kalender, jadwal
 
 app_name = 'ruang_kerja'
 
 urlpatterns = [
     path('', views.daftar_ruang_kerja, name='daftar'),
+    path('jadwal/', jadwal.jadwal, name='jadwal'),
+    path('jadwal/tambah/', jadwal.jadwal_tambah, name='jadwal_tambah'),
+    path('jadwal/<int:jadwal_id>/edit/', jadwal.jadwal_edit, name='jadwal_edit'),
+    path('jadwal/<int:jadwal_id>/hapus/', jadwal.jadwal_hapus, name='jadwal_hapus'),
+    path('kalender/', kalender.kalender, name='kalender'),
+    path('kalender/acara/tambah/', kalender.acara_tambah, name='acara_tambah'),
+    path('kalender/acara/<int:acara_id>/edit/', kalender.acara_edit, name='acara_edit'),
+    path('kalender/acara/<int:acara_id>/hapus/', kalender.acara_hapus, name='acara_hapus'),
     path('buat/', views.buat_ruang_kerja, name='buat'),
     path('<int:ruang_id>/hapus/', views.hapus_ruang_kerja, name='hapus_ruang_kerja'),
     path('<int:ruang_id>/', views.detail_ruang_kerja, name='detail'),

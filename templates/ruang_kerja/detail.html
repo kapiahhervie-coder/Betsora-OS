@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load ruang_kerja_extras %}
-{% block title %}{{ ruang.mapel }} - Kelas {{ ruang.kelas }}{% endblock %}
-{% block page_title %}{{ ruang.mapel }} - Kelas {{ ruang.kelas }}{% endblock %}
+{% block title %}{{ ruang.mapel }} - {{ ruang.label_kelas }}{% endblock %}
+{% block page_title %}{{ ruang.mapel }} - {{ ruang.label_kelas }}{% endblock %}
 {% block content %}
 
 <style>
@@ -235,6 +235,7 @@
             <option value="pilihan_ganda">Pilihan Ganda</option>
             <option value="kreasi">Tugas Kreasi (foto, suara, refleksi &amp; rubrik)</option>
           </select>
+          {% include 'ruang_kerja/_soal_esai_form.html' %}
           <select name="materi" style="border:1px solid #e5e7eb; border-radius:8px; padding:9px 14px; font-size:13px; font-family:inherit; outline:none; background:white;">
             <option value="">Hubungkan ke topik (opsional): tidak dihubungkan</option>
             {% for m in materi_list %}<option value="{{ m.id }}">Syarat topik {{ forloop.counter }}: {{ m.judul }}</option>{% endfor %}

@@ -9,7 +9,13 @@
     <div class="card p-5">
       <span class="bg-[#EAF7DE] text-[#4FA82E] text-xs font-medium px-2 py-0.5 rounded-full">Tugas</span>
       <h2 class="font-serif text-base text-gray-800 mt-3 mb-2">{{ tugas.judul }}</h2>
-      <p class="text-sm text-gray-500 leading-relaxed">{{ tugas.instruksi }}</p>
+      <p class="text-sm text-gray-500 leading-relaxed" style="white-space:pre-wrap;">{{ tugas.instruksi }}</p>
+      {% if soal_esai %}
+      <div class="mt-3 pt-3 border-t border-gray-100">
+        <p class="text-xs font-semibold text-gray-500 mb-1">Pertanyaan:</p>
+        <ol class="text-sm text-gray-700" style="padding-left:18px; margin:0;">{% for s in soal_esai %}<li style="white-space:pre-wrap; margin-bottom:4px;">{{ s.pertanyaan }}</li>{% endfor %}</ol>
+      </div>
+      {% endif %}
       <div class="mt-4 pt-4 border-t border-gray-100 space-y-1">
         <p class="text-xs text-gray-400">Nilai maksimal: <span class="font-semibold text-gray-600">{{ tugas.nilai_maksimal }}</span></p>
         <p class="text-xs text-gray-400">Submisi masuk: <span class="font-semibold text-gray-600">{{ submisi_list.count }}</span></p>
@@ -31,7 +37,7 @@
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:10px;">
-            {% if sub.nilai %}
+            {% if sub.nilai != None %}
             <span class="font-serif text-lg font-bold text-[#3C8C1F]">{{ sub.nilai }}<span class="text-xs font-normal text-gray-400">/{{ tugas.nilai_maksimal }}</span></span>
             {% endif %}
             {% if sub.boleh_ulang %}
@@ -45,10 +51,10 @@
           </div>
         </div>
 
-        {% if sub.teks_jawaban %}
+        {% if not sub.rincian and sub.teks_jawaban %}
         <div class="mt-3 pt-3 border-t border-gray-100">
           <p class="text-xs font-semibold text-gray-500 mb-1">Jawaban:</p>
-          <p class="text-sm text-gray-700 leading-relaxed">{{ sub.teks_jawaban|truncatewords:40 }}</p>
+          <p class="text-sm text-gray-700 leading-relaxed" style="white-space:pre-wrap;">{{ sub.teks_jawaban }}</p>
         </div>
         {% endif %}
 
@@ -58,8 +64,22 @@
         </a>
         {% endif %}
 
-        <form method="POST" action="{% url 'ruang_kerja:nilai_submisi' sub.id %}" class="mt-3 pt-3 border-t border-gray-100 flex items-end gap-3">
+        <form method="POST" action="{% url 'ruang_kerja:nilai_submisi' sub.id %}" class="mt-3 pt-3 border-t border-gray-100">
           {% csrf_token %}
+          {% for r in sub.rincian %}
+          <div style="margin-bottom:14px;">
+            <p class="text-xs font-semibold text-gray-500 mb-1">Pertanyaan {{ r.nomor }}</p>
+            <p class="text-sm text-gray-800 mb-2" style="white-space:pre-wrap; margin-top:0;">{{ r.soal.pertanyaan }}</p>
+            <div style="background:#f9fafb; border-radius:8px; padding:10px 12px;">
+              <p class="text-sm text-gray-700 leading-relaxed" style="white-space:pre-wrap; margin:0;">{% if r.jawaban and r.jawaban.teks %}{{ r.jawaban.teks }}{% else %}<span class="text-gray-400">(tidak dijawab)</span>{% endif %}</p>
+            </div>
+            {% if r.jawaban %}
+            <label style="display:block; font-size:11px; font-weight:700; color:#166534; margin:8px 0 3px;">&#128161; Insight untuk jawaban ini</label>
+            <textarea name="insight_{{ r.soal.id }}" rows="2" placeholder="Pembahasan, koreksi, atau pesan semangat untuk siswa" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3C8C1F]" style="background:#F0FDF4;">{{ r.jawaban.insight }}</textarea>
+            {% endif %}
+          </div>
+          {% endfor %}
+          <div class="flex items-end gap-3">
           <div class="flex-1">
             <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nilai (0–{{ tugas.nilai_maksimal }})</label>
             <input type="number" name="nilai" min="0" max="{{ tugas.nilai_maksimal }}" value="{{ sub.nilai|default:'' }}" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#3C8C1F]">
@@ -69,6 +89,7 @@
             <input type="text" name="feedback" value="{{ sub.feedback|default:'' }}" placeholder="Komentar untuk siswa" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3C8C1F]">
           </div>
           <button type="submit" class="btn-primary text-xs py-2">Simpan Nilai</button>
+          </div>
         </form>
       </div>
       {% empty %}
