@@ -1,7 +1,17 @@
-﻿from django.db import models
+﻿import os
+import uuid
+
+from django.db import models
+from django.utils import timezone
 from accounts.tenancy import SekolahManager
 from django.db.models import Q
 from accounts.models import User
+from kreasi.storage import private_storage
+
+
+def _path_lampiran(instance, filename):
+    ext = os.path.splitext(filename)[1].lower()[:10]
+    return f'chat/{uuid.uuid4().hex}{ext}'
 
 
 class Percakapan(models.Model):
@@ -40,12 +50,71 @@ class PesanPribadi(models.Model):
 
     percakapan = models.ForeignKey(Percakapan, on_delete=models.CASCADE, related_name='pesan')
     pengirim = models.ForeignKey(User, on_delete=models.CASCADE, related_name='pesan_terkirim')
-    isi = models.TextField()
+    isi = models.TextField(blank=True)
     dikirim_pada = models.DateTimeField(auto_now_add=True)
     sudah_dibaca = models.BooleanField(default=False)
+    lampiran = models.FileField(upload_to=_path_lampiran, storage=private_storage, blank=True, null=True)
+    nama_lampiran = models.CharField(max_length=150, blank=True)
 
     class Meta:
         ordering = ['dikirim_pada']
+
+    def __str__(self):
+        return f'{self.pengirim}: {self.isi[:30]}'
+
+
+class Grup(models.Model):
+    """Grup chat. Bila `ruang_kerja` terisi, grup dibuat otomatis untuk guru dan siswa ruang kerja itu."""
+    objects = SekolahManager()
+
+    sekolah = models.ForeignKey('accounts.Sekolah', on_delete=models.PROTECT, null=True, blank=True)
+    nama = models.CharField(max_length=80)
+    ruang_kerja = models.OneToOneField('ruang_kerja.RuangKerja', on_delete=models.CASCADE, null=True, blank=True,
+                                       related_name='grup_chat')
+    dibuat_oleh = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='grup_dibuat')
+    dibuat_pada = models.DateTimeField(auto_now_add=True)
+    diperbarui_pada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-diperbarui_pada']
+
+    def __str__(self):
+        return self.nama
+
+    @property
+    def otomatis(self):
+        return self.ruang_kerja_id is not None
+
+
+class AnggotaGrup(models.Model):
+    objects = SekolahManager('grup__sekolah')
+
+    grup = models.ForeignKey(Grup, on_delete=models.CASCADE, related_name='anggota')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='keanggotaan_grup')
+    admin = models.BooleanField(default=False)
+    terakhir_dibaca = models.DateTimeField(default=timezone.now)
+    bergabung_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('grup', 'user')
+        ordering = ['-admin', 'bergabung_pada', 'id']
+
+    def __str__(self):
+        return f'{self.user} di {self.grup}'
+
+
+class PesanGrup(models.Model):
+    objects = SekolahManager('grup__sekolah')
+
+    grup = models.ForeignKey(Grup, on_delete=models.CASCADE, related_name='pesan')
+    pengirim = models.ForeignKey(User, on_delete=models.CASCADE, related_name='pesan_grup_terkirim')
+    isi = models.TextField(blank=True)
+    lampiran = models.FileField(upload_to=_path_lampiran, storage=private_storage, blank=True, null=True)
+    nama_lampiran = models.CharField(max_length=150, blank=True)
+    dikirim_pada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['dikirim_pada', 'id']
 
     def __str__(self):
         return f'{self.pengirim}: {self.isi[:30]}'

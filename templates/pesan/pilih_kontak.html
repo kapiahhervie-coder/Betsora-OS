@@ -1,28 +1,34 @@
 ﻿{% extends 'base.html' %}
-{% block title %}Pilih Kontak{% endblock %}
+{% block title %}Pesan Baru{% endblock %}
 {% block page_title %}Pesan Baru{% endblock %}
 {% block content %}
-
-<div class="mb-4">
-  <a href="{% url 'pesan:daftar' %}" class="text-sm text-[#3C8C1F] hover:underline">← Kembali</a>
-</div>
-
-<div class="card" style="overflow:hidden;">
+<style>
+  .pk { max-width:560px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; overflow:hidden; }
+  .pk-cari { padding:12px 14px; border-bottom:1px solid #f3f4f6; }
+  .pk-cari input { width:100%; box-sizing:border-box; border:none; background:#f0f2f5; border-radius:10px; padding:9px 14px; font-size:14px; font-family:inherit; outline:none; }
+  .pk a.baris { display:flex; align-items:center; gap:12px; padding:11px 16px; border-bottom:1px solid #f3f4f6; text-decoration:none; color:inherit; }
+  .pk a.baris:hover { background:#f7f8f8; }
+  .pk .ava { width:42px; height:42px; border-radius:50%; background:#dcfce7; color:#166534; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+  .pk .nm { font-size:15px; font-weight:600; color:#111827; } .pk .rl { font-size:12.5px; color:#6b7280; }
+  .pk .grupbaru { background:#f0fdf4; }
+</style>
+<div class="mb-4"><a href="{% url 'pesan:daftar' %}" class="text-sm text-[#3C8C1F] hover:underline">&larr; Kembali ke chat</a></div>
+<div class="pk">
+  <div class="pk-cari"><input type="search" id="pk-cari" placeholder="Cari nama" autocomplete="off"></div>
+  <a class="baris grupbaru" href="{% url 'pesan:grup_baru' %}"><div class="ava"><i class="ti ti-users-plus"></i></div><div><div class="nm">Grup baru</div><div class="rl">Buat grup bersama beberapa orang</div></div></a>
   {% for k in kontak_list %}
-  <a href="{% url 'pesan:chat' k.id %}" style="display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid #ECEAE0; text-decoration:none; color:inherit;">
-    <div style="width:38px; height:38px; border-radius:50%; background:#EAF7DE; color:#4FA82E; display:flex; align-items:center; justify-content:center; font-weight:600; flex-shrink:0;">
-      {{ k.username|slice:':2'|upper }}
-    </div>
-    <div style="flex:1; min-width:0;">
-      <p style="font-size:14px; font-weight:600; color:#1f2937; margin:0;">{{ k.get_full_name|default:k.username }}</p>
-      <p style="font-size:12px; color:#9ca3af; margin:0;">{{ k.get_role_display|default:k.role }}</p>
-    </div>
+  <a class="baris kontak" href="{% url 'pesan:chat' k.id %}" data-nama="{{ k.get_full_name|default:k.username|lower }}">
+    <div class="ava">{{ k.username|slice:':2'|upper }}</div>
+    <div><div class="nm">{{ k.get_full_name|default:k.username }}</div><div class="rl">{{ k.get_role_display }}</div></div>
   </a>
   {% empty %}
-  <div style="text-align:center; padding:60px 20px; color:#9ca3af;">
-    <p style="font-size:14px; margin:0;">Tidak ada kontak tersedia</p>
-  </div>
+  <div style="padding:40px 20px; text-align:center; color:#6b7280;">Tidak ada kontak tersedia</div>
   {% endfor %}
 </div>
-
+<script>
+document.getElementById('pk-cari').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase();
+  document.querySelectorAll('.pk .kontak').forEach(function (a) { a.style.display = (!q || a.dataset.nama.indexOf(q) >= 0) ? '' : 'none'; });
+});
+</script>
 {% endblock %}

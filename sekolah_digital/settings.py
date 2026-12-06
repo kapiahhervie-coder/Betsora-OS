@@ -57,6 +57,7 @@ TEMPLATES = [
                 'pengaturan.context_processors.pengaturan_sekolah',
                 'pengaturan.context_processors.notifikasi_belum_dibaca',
                 'ruang_kerja.context_processors.sidebar_kelas',
+                'pesan.context_processors.chat_belum_dibaca',
             ],
         },
     },

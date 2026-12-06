@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Info Grup{% endblock %}
+{% block page_title %}Info Grup{% endblock %}
+{% block content %}
+<style>
+  .gi { max-width:560px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:20px; }
+  .gi h3 { margin:0 0 4px; font-size:18px; color:#14301f; } .gi .sub { font-size:13px; color:#6b7280; margin-bottom:14px; }
+  .gi .baris { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid #f3f4f6; }
+  .gi .ava { width:36px; height:36px; border-radius:50%; background:#dcfce7; color:#166534; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; }
+  .gi .tag { font-size:11px; background:#e9f5ec; color:#166534; border-radius:999px; padding:1px 8px; margin-left:6px; }
+  .gi input[type=text] { border:1px solid #d1d5db; border-radius:8px; padding:8px 12px; font-size:14px; font-family:inherit; }
+  .gi button { border-radius:8px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; border:1px solid #d1d5db; background:#fff; }
+  .gi button.utama { background:#1f8f4a; color:#fff; border-color:#1f8f4a; } .gi button.bahaya { color:#b91c1c; border-color:#fca5a5; }
+  .gi h4 { margin:20px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:#6b7280; }
+</style>
+<div class="mb-4"><a href="{% url 'pesan:grup' grup.id %}" class="text-sm text-[#3C8C1F] hover:underline">&larr; Kembali ke grup</a></div>
+<div class="gi">
+  <h3>{{ grup.nama }}</h3>
+  <div class="sub">{{ anggota|length }} anggota{% if grup.otomatis %} &middot; grup otomatis ruang kerja (anggota mengikuti daftar siswa ruang kerja){% endif %}</div>
+  {% if bisa_kelola %}
+  <form method="post" style="display:flex; gap:8px;">{% csrf_token %}<input type="hidden" name="aksi" value="nama">
+    <input type="text" name="nama" value="{{ grup.nama }}" maxlength="80" style="flex:1;"><button class="utama" type="submit">Ganti nama</button></form>
+  {% endif %}
+  <h4>Anggota</h4>
+  {% for x in anggota %}
+  <div class="baris">
+    <div class="ava">{{ x.a.user.username|slice:':2'|upper }}</div>
+    <div style="flex:1;">{{ x.nama }}{% if x.a.admin %}<span class="tag">Admin</span>{% endif %}{% if x.a.user_id == request.user.id %}<span class="tag">Kamu</span>{% endif %}</div>
+    {% if bisa_kelola and x.a.user_id != request.user.id %}
+    <form method="post" onsubmit="return confirm('Keluarkan anggota ini?');">{% csrf_token %}<input type="hidden" name="aksi" value="keluarkan"><input type="hidden" name="user" value="{{ x.a.user_id }}"><button class="bahaya" type="submit">Keluarkan</button></form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if bisa_kelola and calon %}
+  <h4>Tambah anggota</h4>
+  <form method="post">{% csrf_token %}<input type="hidden" name="aksi" value="tambah">
+    <div style="max-height:220px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:10px;">
+      {% for k in calon %}<label class="baris" style="padding:8px 12px; cursor:pointer;"><input type="checkbox" name="anggota" value="{{ k.id }}"><div class="ava">{{ k.username|slice:':2'|upper }}</div><div>{{ k.get_full_name|default:k.username }} <span style="color:#6b7280; font-size:12px;">{{ k.get_role_display }}</span></div></label>{% endfor %}
+    </div>
+    <button class="utama" type="submit" style="margin-top:10px;">Tambahkan</button>
+  </form>
+  {% endif %}
+  {% if not grup.otomatis %}
+  <form method="post" style="margin-top:22px;" onsubmit="return confirm('Keluar dari grup ini?');">{% csrf_token %}<input type="hidden" name="aksi" value="keluar"><button class="bahaya" type="submit">Keluar dari grup</button></form>
+  {% endif %}
+</div>
+{% endblock %}

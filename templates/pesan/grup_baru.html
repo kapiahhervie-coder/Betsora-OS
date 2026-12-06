@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Grup Baru{% endblock %}
+{% block page_title %}Grup Baru{% endblock %}
+{% block content %}
+<style>
+  .gb { max-width:560px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:20px; }
+  .gb label.t { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#6b7280; margin:0 0 6px; }
+  .gb input[type=text], .gb input[type=search] { width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:8px; padding:9px 12px; font-size:14px; font-family:inherit; }
+  .gb .daftar { max-height:340px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:10px; margin-top:8px; }
+  .gb .baris { display:flex; align-items:center; gap:12px; padding:9px 12px; border-bottom:1px solid #f3f4f6; cursor:pointer; }
+  .gb .baris:hover { background:#f7f8f8; }
+  .gb .ava { width:36px; height:36px; border-radius:50%; background:#dcfce7; color:#166534; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; }
+  .gb .btn { margin-top:18px; background:#1f8f4a; color:#fff; border:none; border-radius:8px; padding:10px 22px; font-weight:600; cursor:pointer; font-family:inherit; }
+</style>
+<div class="mb-4"><a href="{% url 'pesan:daftar' %}" class="text-sm text-[#3C8C1F] hover:underline">&larr; Kembali ke chat</a></div>
+<form method="post" class="gb">
+  {% csrf_token %}
+  <label class="t" for="nama">Nama grup</label>
+  <input id="nama" type="text" name="nama" maxlength="80" required value="{{ nilai.nama }}" placeholder="Contoh: Kelompok Belajar IPA">
+  <label class="t" style="margin-top:16px;">Anggota</label>
+  <input type="search" id="gb-cari" placeholder="Cari nama" autocomplete="off">
+  <div class="daftar">
+    {% for k in kontak_list %}
+    <label class="baris" data-nama="{{ k.get_full_name|default:k.username|lower }}">
+      <input type="checkbox" name="anggota" value="{{ k.id }}" {% if k.id in nilai.dipilih %}checked{% endif %}>
+      <div class="ava">{{ k.username|slice:':2'|upper }}</div>
+      <div><div style="font-weight:600; font-size:14px;">{{ k.get_full_name|default:k.username }}</div><div style="font-size:12px; color:#6b7280;">{{ k.get_role_display }}</div></div>
+    </label>
+    {% empty %}<div style="padding:24px; text-align:center; color:#6b7280;">Tidak ada kontak tersedia</div>{% endfor %}
+  </div>
+  <button class="btn" type="submit">Buat grup</button>
+</form>
+<script>
+document.getElementById('gb-cari').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase();
+  document.querySelectorAll('.gb .baris').forEach(function (a) { a.style.display = (!q || a.dataset.nama.indexOf(q) >= 0) ? '' : 'none'; });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+{% block title %}Class Chat{% endblock %}
+{% block page_title %}Class Chat{% endblock %}
+{% block content %}
+<style>
+  .wa { display:grid; grid-template-columns:350px 1fr; grid-template-rows:minmax(0,1fr); height:calc(100vh - 290px); min-height:420px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; overflow:hidden; }
+  .wa-daftar, .wa-panel, #wa-list, #wa-pesan { min-height:0; }
+  .wa-daftar { display:flex; flex-direction:column; border-right:1px solid #e5e7eb; min-width:0; }
+  .wa-atas { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 8px; }
+  .wa-atas h2 { margin:0; font-size:18px; font-weight:700; color:#14301f; }
+  .wa-ikon { display:inline-flex; width:36px; height:36px; align-items:center; justify-content:center; border-radius:50%; color:#374151; text-decoration:none; font-size:19px; }
+  .wa-ikon:hover { background:#f3f4f6; }
+  .wa-cari { margin:4px 14px 10px; }
+  .wa-cari input { width:100%; box-sizing:border-box; border:none; background:#f0f2f5; border-radius:10px; padding:9px 14px; font-size:14px; font-family:inherit; outline:none; }
+  #wa-list { overflow-y:auto; flex:1; }
+  .wa-item { display:flex; gap:12px; align-items:center; padding:11px 16px; text-decoration:none; color:inherit; border-bottom:1px solid #f3f4f6; }
+  .wa-item:hover { background:#f7f8f8; } .wa-item.aktif { background:#e9f5ec; }
+  .wa-ava { width:46px; height:46px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
+  .wa-ava.sm { width:40px; height:40px; font-size:14px; }
+  .c0{background:#dbeafe;color:#1e40af} .c1{background:#dcfce7;color:#166534} .c2{background:#fef3c7;color:#92400e} .c3{background:#fce7f3;color:#9d174d}
+  .c4{background:#ede9fe;color:#5b21b6} .c5{background:#ccfbf1;color:#115e59} .c6{background:#ffedd5;color:#9a3412} .c7{background:#e0e7ff;color:#3730a3}
+  .t0{color:#2563eb} .t1{color:#16a34a} .t2{color:#d97706} .t3{color:#db2777} .t4{color:#7c3aed} .t5{color:#0d9488} .t6{color:#ea580c} .t7{color:#4f46e5}
+  .wa-info { flex:1; min-width:0; }
+  .wa-baris { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .wa-nama { font-size:15px; font-weight:600; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wa-jam { font-size:11.5px; color:#6b7280; flex:none; } .wa-jam.baru { color:#16a34a; font-weight:600; }
+  .wa-cup { font-size:13px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wa-badge { background:#25d366; color:#06210f; font-size:11.5px; font-weight:700; border-radius:999px; min-width:20px; height:20px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .wa-kosong-daftar { padding:40px 20px; text-align:center; color:#6b7280; font-size:14px; }
+  .wa-panel { display:flex; flex-direction:column; min-width:0; background:#efeae2; }
+  .wa-kepala { display:flex; align-items:center; gap:12px; padding:10px 16px; background:#f0f2f5; border-bottom:1px solid #e5e7eb; }
+  .wa-kepala .nm { font-weight:600; font-size:15px; color:#111827; } .wa-kepala .sb { font-size:12.5px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wa-kepala .teks { flex:1; min-width:0; }
+  .wa-kembali { display:none; }
+  #wa-pesan { flex:1; overflow-y:auto; padding:14px 6% 10px; display:flex; flex-direction:column; gap:3px; }
+  .wa-tgl { align-self:center; background:#fff; color:#4b5563; font-size:12px; padding:4px 12px; border-radius:8px; margin:10px 0 6px; box-shadow:0 1px 1px rgba(0,0,0,.08); }
+  .wa-b { max-width:min(75%, 520px); padding:6px 9px 5px 10px; border-radius:9px; box-shadow:0 1px 1px rgba(0,0,0,.12); font-size:14.5px; line-height:1.4; position:relative; word-wrap:break-word; overflow-wrap:anywhere; }
+  .wa-b.saya { align-self:flex-end; background:#d9fdd3; border-top-right-radius:2px; }
+  .wa-b.lain { align-self:flex-start; background:#fff; border-top-left-radius:2px; }
+  .wa-b .pg { font-size:12.5px; font-weight:700; margin-bottom:1px; }
+  .wa-b .isi { white-space:pre-wrap; }
+  .wa-b .wk { float:right; font-size:11px; color:#667781; margin:6px 0 0 12px; }
+  .wa-b img { display:block; max-width:100%; max-height:300px; border-radius:7px; margin-bottom:3px; }
+  .wa-b .berkas { display:flex; gap:8px; align-items:center; background:rgba(0,0,0,.05); border-radius:7px; padding:8px 10px; margin-bottom:3px; text-decoration:none; color:#111827; font-size:13px; }
+  .wa-form { display:flex; align-items:flex-end; gap:8px; padding:10px 14px; background:#f0f2f5; }
+  .wa-form textarea { flex:1; resize:none; border:none; border-radius:20px; padding:10px 16px; font-size:15px; font-family:inherit; outline:none; max-height:120px; line-height:1.35; }
+  .wa-lampir { cursor:pointer; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:22px; color:#54656f; border-radius:50%; flex:none; }
+  .wa-lampir:hover { background:#e2e5e8; }
+  .wa-kirim { width:42px; height:42px; border-radius:50%; border:none; background:#1f8f4a; color:#fff; font-size:20px; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center; }
+  .wa-kirim:disabled { opacity:.5; }
+  .wa-chip { display:none; align-items:center; gap:8px; padding:6px 14px; background:#e7f5ec; font-size:13px; color:#14532d; }
+  .wa-chip button { border:none; background:none; cursor:pointer; font-size:16px; color:#6b7280; }
+  .wa-galat { display:none; padding:6px 14px; background:#fee2e2; color:#991b1b; font-size:13px; }
+  .wa-emoji { display:none; background:#fff; border-top:1px solid #e5e7eb; }
+  .wa-emoji.buka { display:block; }
+  .wa-emoji .tab { display:flex; gap:2px; padding:4px 8px; border-bottom:1px solid #f3f4f6; }
+  .wa-emoji .tab button { border:none; background:none; font-size:20px; padding:4px 10px; border-radius:8px; cursor:pointer; }
+  .wa-emoji .tab button.on { background:#e9f5ec; }
+  .wa-emoji .kisi { display:grid; grid-template-columns:repeat(auto-fill, minmax(40px, 1fr)); max-height:150px; overflow-y:auto; padding:4px 8px; }
+  .wa-emoji .kisi button { border:none; background:none; font-size:24px; line-height:1; padding:6px 0; border-radius:8px; cursor:pointer; }
+  .wa-emoji .kisi button:hover { background:#f0f2f5; }
+  .wa-selamat { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#6b7280; text-align:center; padding:30px; background:#f7f8f8; }
+  .wa-selamat .ik { font-size:56px; color:#1f8f4a; }
+  @media (max-width:820px) {
+    .wa { grid-template-columns:minmax(0,1fr); height:calc(100vh - 230px); }
+    .wa.ada-panel .wa-daftar { display:none; }
+    .wa:not(.ada-panel) .wa-panel { display:none; }
+    .wa-kembali { display:inline-flex; }
+    .wa-b { max-width:88%; } #wa-pesan { padding:12px 10px; }
+  }
+</style>
+
+<div class="wa {% if ada_panel %}ada-panel{% endif %}" id="wa">
+  <aside class="wa-daftar">
+    <div class="wa-atas">
+      <h2>Chat</h2>
+      <div>
+        <a class="wa-ikon" href="{% url 'pesan:grup_baru' %}" title="Grup baru"><i class="ti ti-users-plus"></i></a>
+        <a class="wa-ikon" href="{% url 'pesan:pilih_kontak' %}" title="Pesan baru"><i class="ti ti-message-plus"></i></a>
+      </div>
+    </div>
+    <div class="wa-cari"><input type="search" id="wa-cari" placeholder="Cari atau mulai chat baru" autocomplete="off"></div>
+    <div id="wa-list"></div>
+  </aside>
+
+  <section class="wa-panel">
+    {% if panel %}
+    <div class="wa-kepala">
+      <a class="wa-ikon wa-kembali" href="{% url 'pesan:daftar' %}" title="Kembali"><i class="ti ti-arrow-left"></i></a>
+      <div class="wa-ava sm c{{ panel.warna }}">{{ panel.inisial }}</div>
+      <div class="teks"><div class="nm">{{ panel.nama }}</div><div class="sb">{{ panel.sub }}</div></div>
+      {% if panel.info %}<a class="wa-ikon" href="{{ panel.info }}" title="Info grup"><i class="ti ti-info-circle"></i></a>{% endif %}
+    </div>
+    <div id="wa-pesan" aria-live="polite"></div>
+    <div class="wa-galat" id="wa-galat"></div>
+    <div class="wa-chip" id="wa-chip"><i class="ti ti-paperclip"></i><span id="wa-chip-nama"></span><button type="button" id="wa-chip-x" title="Buang">&times;</button></div>
+    <div class="wa-emoji" id="wa-emoji"><div class="tab" id="wa-emoji-tab"></div><div class="kisi" id="wa-emoji-kisi"></div></div>
+    <form class="wa-form" id="wa-form" method="post" action="{{ panel.kirim }}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <button type="button" class="wa-lampir" id="wa-emoji-btn" title="Emoji" style="border:none; background:none;"><i class="ti ti-mood-smile"></i></button>
+      <label class="wa-lampir" title="Lampirkan foto atau file"><i class="ti ti-paperclip"></i>
+        <input type="file" name="lampiran" id="wa-file" hidden accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></label>
+      <textarea name="isi" id="wa-isi" rows="1" maxlength="2000" placeholder="Ketik pesan" autocomplete="off"></textarea>
+      <button type="submit" class="wa-kirim" id="wa-kirim" title="Kirim"><i class="ti ti-send"></i></button>
+    </form>
+    {% else %}
+    <div class="wa-selamat"><i class="ti ti-messages ik"></i><h3 style="margin:10px 0 4px; color:#14301f;">Class Chat</h3>
+      <p style="margin:0; max-width:340px; font-size:14px;">Pilih percakapan di samping, atau mulai chat baru dan buat grup untuk teman sekelas.</p></div>
+    {% endif %}
+  </section>
+</div>
+{{ data|json_script:"wa-data" }}
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('wa-data').textContent);
+  var panel = data.panel;
+  var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  function el(tag, cls, teks) { var e = document.createElement(tag); if (cls) e.className = cls; if (teks !== undefined) e.textContent = teks; return e; }
+
+  // ---------- daftar percakapan
+  var daftar = data.daftar;
+  var listEl = document.getElementById('wa-list'), cariEl = document.getElementById('wa-cari');
+  function gambarDaftar() {
+    var q = cariEl.value.trim().toLowerCase();
+    listEl.textContent = '';
+    var tampil = daftar.filter(function (x) { return !q || x.nama.toLowerCase().indexOf(q) >= 0; });
+    if (!tampil.length) {
+      listEl.appendChild(el('div', 'wa-kosong-daftar', daftar.length ? 'Tidak ada hasil.' : 'Belum ada percakapan. Klik ikon pesan di atas untuk memulai.'));
+      return;
+    }
+    tampil.forEach(function (x) {
+      var a = el('a', 'wa-item' + (x.kunci === data.aktif ? ' aktif' : '')); a.href = x.url;
+      a.appendChild(el('div', 'wa-ava c' + x.warna, x.inisial));
+      var info = el('div', 'wa-info');
+      var b1 = el('div', 'wa-baris'); b1.appendChild(el('div', 'wa-nama', x.nama));
+      if (x.ada_pesan) b1.appendChild(el('div', 'wa-jam' + (x.belum ? ' baru' : ''), x.waktu));
+      var b2 = el('div', 'wa-baris'); b2.appendChild(el('div', 'wa-cup', x.cuplikan || (x.jenis === 'grup' ? 'Grup' : 'Mulai percakapan')));
+      if (x.belum && x.kunci !== data.aktif) b2.appendChild(el('span', 'wa-badge', String(x.belum)));
+      info.appendChild(b1); info.appendChild(b2); a.appendChild(info); listEl.appendChild(a);
+    });
+  }
+  cariEl.addEventListener('input', gambarDaftar);
+  gambarDaftar();
+  function segarkanDaftar() {
+    if (document.hidden) return;
+    fetch('{% url "pesan:daftar_json" %}' + (data.aktif ? '?aktif=' + encodeURIComponent(data.aktif) : ''), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) { daftar = j.daftar; gambarDaftar(); } }).catch(function () {});
+  }
+  setInterval(segarkanDaftar, 6000);
+
+  if (!panel) return;
+
+  // ---------- percakapan terbuka
+  var kotak = document.getElementById('wa-pesan');
+  var terakhirId = 0, terakhirTgl = null;
+  function labelTanggal(iso) {
+    var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), n = new Date();
+    if (d.toDateString() === n.toDateString()) return 'Hari ini';
+    var k = new Date(n); k.setDate(n.getDate() - 1);
+    if (d.toDateString() === k.toDateString()) return 'Kemarin';
+    return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function gelembung(m) {
+    if (m.tanggal !== terakhirTgl) { kotak.appendChild(el('div', 'wa-tgl', labelTanggal(m.tanggal))); terakhirTgl = m.tanggal; }
+    var b = el('div', 'wa-b ' + (m.saya ? 'saya' : 'lain'));
+    if (panel.jenis === 'grup' && !m.saya) b.appendChild(el('div', 'pg t' + m.warna, m.pengirim));
+    if (m.lampiran) {
+      if (m.lampiran.gambar) {
+        var link = el('a'); link.href = m.lampiran.url; link.target = '_blank'; link.rel = 'noopener';
+        var img = el('img'); img.src = m.lampiran.url; img.alt = m.lampiran.nama; img.loading = 'lazy';
+        img.addEventListener('load', function () { if (dekat) kotak.scrollTop = kotak.scrollHeight; });
+        link.appendChild(img); b.appendChild(link);
+      } else {
+        var f = el('a', 'berkas'); f.href = m.lampiran.url; f.appendChild(el('i', 'ti ti-file-download')); f.appendChild(el('span', '', m.lampiran.nama)); b.appendChild(f);
+      }
+    }
+    if (m.isi) b.appendChild(el('span', 'isi', m.isi));
+    b.appendChild(el('span', 'wk', m.jam));
+    kotak.appendChild(b);
+    terakhirId = Math.max(terakhirId, m.id);
+  }
+  var dekat = true;
+  kotak.addEventListener('scroll', function () { dekat = kotak.scrollHeight - kotak.scrollTop - kotak.clientHeight < 120; });
+  function tambahkan(pesan, paksa) {
+    var perlu = dekat || paksa;
+    pesan.forEach(function (m) { if (m.id > terakhirId) gelembung(m); });
+    if (perlu) kotak.scrollTop = kotak.scrollHeight;
+  }
+  if (!data.pesan.length) kotak.appendChild(el('div', 'wa-tgl', 'Belum ada pesan. Sapa dulu!'));
+  data.pesan.forEach(gelembung); kotak.scrollTop = kotak.scrollHeight;
+  var sapaan = kotak.querySelector('.wa-tgl');
+
+  function ambilBaru() {
+    if (document.hidden) return;
+    fetch(panel.baru + '?setelah=' + terakhirId, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.pesan.length) { if (!data.pesan.length && sapaan && sapaan.parentNode && terakhirId === 0) { sapaan.remove(); } tambahkan(j.pesan); } })
+      .catch(function () {});
+  }
+  setInterval(ambilBaru, 3000);
+
+  // ---------- kirim
+  var form = document.getElementById('wa-form'), isi = document.getElementById('wa-isi'), berkas = document.getElementById('wa-file');
+  var chip = document.getElementById('wa-chip'), chipNama = document.getElementById('wa-chip-nama'), galat = document.getElementById('wa-galat');
+  var tombol = document.getElementById('wa-kirim');
+  function tampilGalat(t) { galat.textContent = t || ''; galat.style.display = t ? 'block' : 'none'; }
+  function ukur() { isi.style.height = 'auto'; isi.style.height = Math.min(isi.scrollHeight, 120) + 'px'; }
+  isi.addEventListener('input', ukur);
+  berkas.addEventListener('change', function () {
+    if (berkas.files.length) { chipNama.textContent = berkas.files[0].name; chip.style.display = 'flex'; } else { chip.style.display = 'none'; }
+  });
+  document.getElementById('wa-chip-x').addEventListener('click', function () { berkas.value = ''; chip.style.display = 'none'; });
+  isi.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!isi.value.trim() && !berkas.files.length) return;
+    tampilGalat('');
+    tombol.disabled = true;
+    fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (h) {
+        tombol.disabled = false;
+        if (!h.ok || !h.j.ok) { tampilGalat(h.j.galat || 'Pesan gagal dikirim.'); return; }
+        if (sapaan && sapaan.parentNode && terakhirId === 0) sapaan.remove();
+        isi.value = ''; berkas.value = ''; chip.style.display = 'none'; ukur();
+        tambahkan(h.j.pesan, true); segarkanDaftar();
+      })
+      .catch(function () { tombol.disabled = false; tampilGalat('Tidak dapat terhubung ke server.'); });
+  });
+  // ---------- emoji
+  var EMOJI = [
+    ['\u{1F600}', '\u{1F600} \u{1F603} \u{1F604} \u{1F601} \u{1F606} \u{1F605} \u{1F602} \u{1F923} \u{1F60A} \u{1F607} \u{1F642} \u{1F609} \u{1F60D} \u{1F970} \u{1F618} \u{1F617} \u{1F60B} \u{1F61B} \u{1F61C} \u{1F92A} \u{1F917} \u{1F914} \u{1F92B} \u{1F610} \u{1F611} \u{1F636} \u{1F60F} \u{1F612} \u{1F644} \u{1F62C} \u{1F60C} \u{1F614} \u{1F62A} \u{1F634} \u{1F637} \u{1F912} \u{1F915} \u{1F92F} \u{1F973} \u{1F60E} \u{1F913} \u{1F615} \u{1F61F} \u{1F625} \u{1F622} \u{1F62D} \u{1F631} \u{1F616} \u{1F623} \u{1F61E} \u{1F624} \u{1F621} \u{1F620} \u{1F608}'],
+    ['\u{1F44D}', '\u{1F44D} \u{1F44E} \u{1F44F} \u{1F64C} \u{1F450} \u{1F91D} \u{1F64F} \u{270C}\uFE0F \u{1F91E} \u{1F44C} \u{1F448} \u{1F449} \u{1F446} \u{1F447} \u{261D}\uFE0F \u{270B} \u{1F44B} \u{1F4AA} \u{1F44A} \u{270A} \u{1F919} \u{1F596} \u{1F90F} \u{1F64B} \u{1F926} \u{1F937} \u{1F647} \u{1F483} \u{1F57A} \u{1F6B6} \u{1F3C3} \u{1F440} \u{1F442} \u{1F443} \u{1F445}'],
+    ['\u2764\uFE0F', '\u2764\uFE0F \u{1F9E1} \u{1F49B} \u{1F49A} \u{1F499} \u{1F49C} \u{1F5A4} \u{1F90D} \u{1F494} \u{1F495} \u{1F496} \u{1F497} \u{1F498} \u{1F49D} \u2728 \u{1F31F} \u2B50 \u{1F525} \u{1F4A5} \u{1F4AF} \u2705 \u274C \u2757 \u2753 \u{1F4A1} \u{1F389} \u{1F38A} \u{1F381} \u{1F388} \u{1F3C6} \u{1F947} \u{1F948} \u{1F949} \u{1F31E} \u{1F319} \u{1F308} \u2600\uFE0F \u2601\uFE0F \u{1F327}\uFE0F \u26A1'],
+    ['\u{1F4DA}', '\u{1F4DA} \u{1F4D6} \u{1F4DD} \u270F\uFE0F \u{1F58A}\uFE0F \u{1F4D0} \u{1F4CF} \u{1F392} \u{1F3EB} \u{1F393} \u{1F9EE} \u{1F52C} \u{1F52D} \u{1F9EA} \u{1F30D} \u{1F5FA}\uFE0F \u{1F3A8} \u{1F3B5} \u{1F3B6} \u26BD \u{1F3C0} \u{1F3F8} \u{1F3CA} \u{1F4BB} \u{1F4F1} \u{1F4F7} \u23F0 \u{1F4C5} \u{1F4CE} \u{1F4CC} \u{1F50D} \u{1F50E} \u{1F34E} \u{1F34C} \u{1F355} \u{1F354} \u{1F366} \u{1F36A} \u{1F964} \u{1F436} \u{1F431} \u{1F98B} \u{1F333} \u{1F33B}']
+  ];
+  var panelEmoji = document.getElementById('wa-emoji'), tabEmoji = document.getElementById('wa-emoji-tab'), kisiEmoji = document.getElementById('wa-emoji-kisi');
+  function isiKisi(i) {
+    kisiEmoji.textContent = '';
+    EMOJI[i][1].split(' ').forEach(function (e) {
+      var b = el('button', '', e); b.type = 'button';
+      b.addEventListener('click', function () {
+        var a = isi.selectionStart, z = isi.selectionEnd;
+        isi.value = isi.value.slice(0, a) + e + isi.value.slice(z);
+        isi.selectionStart = isi.selectionEnd = a + e.length; ukur(); isi.focus({ preventScroll: true });
+      });
+      kisiEmoji.appendChild(b);
+    });
+    Array.prototype.forEach.call(tabEmoji.children, function (t, k) { t.classList.toggle('on', k === i); });
+  }
+  EMOJI.forEach(function (g, i) { var t = el('button', '', g[0]); t.type = 'button'; t.addEventListener('click', function () { isiKisi(i); }); tabEmoji.appendChild(t); });
+  isiKisi(0);
+  document.getElementById('wa-emoji-btn').addEventListener('click', function () { panelEmoji.classList.toggle('buka'); });
+  isi.focus({ preventScroll: true });
+})();
+</script>
+{% endblock %}
