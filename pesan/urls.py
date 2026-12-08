@@ -14,4 +14,6 @@ urlpatterns = [
     path('grup/<int:grup_id>/baru/', views.grup_baru_pesan, name='grup_baru_pesan'),
     path('grup/<int:grup_id>/info/', views.grup_info, name='grup_info'),
     path('lampiran/<str:jenis>/<int:pesan_id>/', views.lampiran, name='lampiran'),
+    path('hapus/<str:jenis>/<int:pesan_id>/', views.hapus_pesan, name='hapus_pesan'),
+    path('bersihkan/<str:jenis>/<int:objek_id>/', views.bersihkan, name='bersihkan'),
 ]

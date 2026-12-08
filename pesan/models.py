@@ -19,6 +19,8 @@ class Percakapan(models.Model):
 
     peserta_1 = models.ForeignKey(User, on_delete=models.CASCADE, related_name='percakapan_sebagai_1')
     peserta_2 = models.ForeignKey(User, on_delete=models.CASCADE, related_name='percakapan_sebagai_2')
+    bersih_1 = models.DateTimeField(null=True, blank=True)   # riwayat peserta_1 dihapus sampai waktu ini
+    bersih_2 = models.DateTimeField(null=True, blank=True)
     dibuat_pada = models.DateTimeField(auto_now_add=True)
     diperbarui_pada = models.DateTimeField(auto_now=True)
 
@@ -34,6 +36,15 @@ class Percakapan(models.Model):
 
     def pesan_terakhir(self):
         return self.pesan.last()
+
+    def batas_bersih(self, user):
+        return self.bersih_1 if self.peserta_1_id == user.id else self.bersih_2
+
+    def pesan_terlihat(self, user):
+        """Pesan yang masih terlihat oleh `user` (riwayat yang ia hapus disembunyikan hanya darinya)."""
+        batas = self.batas_bersih(user)
+        qs = self.pesan.all()
+        return qs.filter(dikirim_pada__gt=batas) if batas else qs
 
     @staticmethod
     def get_or_create_antara(user_a, user_b):
@@ -55,6 +66,8 @@ class PesanPribadi(models.Model):
     sudah_dibaca = models.BooleanField(default=False)
     lampiran = models.FileField(upload_to=_path_lampiran, storage=private_storage, blank=True, null=True)
     nama_lampiran = models.CharField(max_length=150, blank=True)
+    dihapus = models.BooleanField(default=False)
+    dihapus_pada = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['dikirim_pada']
@@ -93,6 +106,7 @@ class AnggotaGrup(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='keanggotaan_grup')
     admin = models.BooleanField(default=False)
     terakhir_dibaca = models.DateTimeField(default=timezone.now)
+    bersih_pada = models.DateTimeField(null=True, blank=True)   # riwayat grup dihapus (hanya untuk anggota ini)
     bergabung_pada = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -112,6 +126,8 @@ class PesanGrup(models.Model):
     lampiran = models.FileField(upload_to=_path_lampiran, storage=private_storage, blank=True, null=True)
     nama_lampiran = models.CharField(max_length=150, blank=True)
     dikirim_pada = models.DateTimeField(auto_now_add=True)
+    dihapus = models.BooleanField(default=False)
+    dihapus_pada = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['dikirim_pada', 'id']

@@ -6,10 +6,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
-from .layanan import (inisial, kontak_boleh, nama_tampil, pesan_json, periksa_kiriman, sinkron_grup_ruang,
-                      susun_daftar, EKSTENSI_GAMBAR)
+from .layanan import (peta_status, tandai_aktif, tandai_dibaca_pribadi, inisial, kontak_boleh, nama_tampil, pesan_json, periksa_kiriman, sinkron_grup_ruang,
+                      susun_daftar, pesan_grup_terlihat, EKSTENSI_GAMBAR)
 from .models import AnggotaGrup, Grup, Percakapan, PesanGrup, PesanPribadi
 
+import datetime
 import mimetypes
 import os
 
@@ -21,7 +22,14 @@ def _ajax(request):
 def _render_ruang(request, aktif=None, panel=None, pesan=None):
     user = request.user
     data = {'daftar': susun_daftar(user, aktif), 'aktif': aktif, 'panel': panel, 'pesan': pesan or [], 'saya': user.id}
+    data['waktu_server'] = timezone.now().isoformat()
     return render(request, 'pesan/ruang.html', {'data': data, 'ada_panel': panel is not None, 'panel': panel})
+
+
+def _sejak(request):
+    from django.utils.dateparse import parse_datetime
+    dt = parse_datetime((request.GET.get('sejak') or '').replace(' ', '+'))
+    return dt if dt and timezone.is_aware(dt) else timezone.now() - datetime.timedelta(minutes=2)
 
 
 @login_required
@@ -32,6 +40,7 @@ def daftar_percakapan(request):
 
 @login_required
 def daftar_json(request):
+    tandai_aktif(request.user)
     return JsonResponse({'daftar': susun_daftar(request.user, request.GET.get('aktif') or None)})
 
 
@@ -54,7 +63,8 @@ def _panel_pribadi(lawan, percakapan):
     return {'jenis': 'pribadi', 'nama': nama_tampil(lawan), 'inisial': inisial(nama_tampil(lawan)),
             'warna': lawan.id % 8, 'sub': lawan.get_role_display() if hasattr(lawan, 'get_role_display') else lawan.role,
             'kirim': request_url('pesan:chat', lawan.id), 'baru': request_url('pesan:chat_baru', lawan.id),
-            'info': ''}
+            'info': '', 'hapus': request_url('pesan:hapus_pesan', 'pribadi', 0),
+            'bersihkan': request_url('pesan:bersihkan', 'pribadi', lawan.id)}
 
 
 def request_url(nama, *args):
@@ -82,12 +92,12 @@ def buka_chat(request, user_id):
                                         lampiran=berkas or None, nama_lampiran=(berkas.name[:150] if berkas else ''))
         percakapan.save()
         if _ajax(request):
-            return JsonResponse({'ok': True, 'pesan': [pesan_json(m, user, 'pribadi')]})
+            return JsonResponse({'ok': True, 'pesan': [pesan_json(m, user, 'pribadi', aktif_lawan=lawan.terakhir_aktif)]})
         return redirect('pesan:chat', user_id=lawan.id)
 
     sinkron_grup_ruang(user)
-    percakapan.pesan.filter(sudah_dibaca=False).exclude(pengirim=user).update(sudah_dibaca=True)
-    pesan = [pesan_json(m, user, 'pribadi') for m in percakapan.pesan.select_related('pengirim')]
+    tandai_dibaca_pribadi(percakapan, user)
+    pesan = [pesan_json(m, user, 'pribadi', aktif_lawan=lawan.terakhir_aktif) for m in percakapan.pesan_terlihat(user).select_related('pengirim')]
     return _render_ruang(request, aktif=f'p{lawan.id}', panel=_panel_pribadi(lawan, percakapan), pesan=pesan)
 
 
@@ -100,10 +110,15 @@ def chat_baru(request, user_id):
         setelah = int(request.GET.get('setelah', 0))
     except ValueError:
         setelah = 0
-    baru = percakapan.pesan.filter(id__gt=setelah).select_related('pengirim')
-    hasil = [pesan_json(m, request.user, 'pribadi') for m in baru]
-    percakapan.pesan.filter(sudah_dibaca=False).exclude(pengirim=request.user).update(sudah_dibaca=True)
-    return JsonResponse({'pesan': hasil})
+    sejak, sekarang = _sejak(request), timezone.now()
+    terlihat = percakapan.pesan_terlihat(request.user)
+    tandai_aktif(request.user)
+    hasil = [pesan_json(m, request.user, 'pribadi', aktif_lawan=lawan.terakhir_aktif) for m in terlihat.filter(id__gt=setelah).select_related('pengirim')]
+    dihapus = list(terlihat.filter(dihapus=True, dihapus_pada__gt=sejak, id__lte=setelah).values_list('id', flat=True))
+    tandai_dibaca_pribadi(percakapan, request.user)
+    return JsonResponse({'pesan': hasil, 'dihapus': dihapus, 'waktu': sekarang.isoformat(),
+                         'status': peta_status(request.user, 'pribadi', percakapan.pesan_terlihat(request.user),
+                                               aktif_lawan=lawan.terakhir_aktif)})
 
 
 # ------------------------------------------------------------------ grup
@@ -117,7 +132,8 @@ def _panel_grup(grup, anggota_saya):
     sub = ', '.join(nama_anggota[:4]) + (f' +{len(nama_anggota) - 4}' if len(nama_anggota) > 4 else '')
     return {'jenis': 'grup', 'nama': grup.nama, 'inisial': inisial(grup.nama), 'warna': grup.id % 8, 'sub': sub,
             'kirim': request_url('pesan:grup', grup.id), 'baru': request_url('pesan:grup_baru_pesan', grup.id),
-            'info': request_url('pesan:grup_info', grup.id)}
+            'info': request_url('pesan:grup_info', grup.id), 'hapus': request_url('pesan:hapus_pesan', 'grup', 0),
+            'bersihkan': request_url('pesan:bersihkan', 'grup', grup.id)}
 
 
 @login_required
@@ -137,12 +153,13 @@ def grup_chat(request, grup_id):
         grup.save()
         AnggotaGrup.objects.filter(pk=saya.pk).update(terakhir_dibaca=timezone.now())
         if _ajax(request):
-            return JsonResponse({'ok': True, 'pesan': [pesan_json(m, user, 'grup')]})
+            return JsonResponse({'ok': True, 'pesan': [pesan_json(m, user, 'grup', admin=saya.admin, anggota=list(grup.anggota.select_related('user')))]})
         return redirect('pesan:grup', grup_id=grup.id)
     sinkron_grup_ruang(user)
     saya = _anggota_atau_404(request, grup_id)   # keanggotaan bisa berubah oleh sinkronisasi
     AnggotaGrup.objects.filter(pk=saya.pk).update(terakhir_dibaca=timezone.now())
-    pesan = [pesan_json(m, user, 'grup') for m in grup.pesan.select_related('pengirim')]
+    anggota = list(grup.anggota.select_related('user'))
+    pesan = [pesan_json(m, user, 'grup', admin=saya.admin, anggota=anggota) for m in pesan_grup_terlihat(saya).select_related('pengirim')]
     return _render_ruang(request, aktif=f'g{grup.id}', panel=_panel_grup(grup, saya), pesan=pesan)
 
 
@@ -153,10 +170,15 @@ def grup_baru_pesan(request, grup_id):
         setelah = int(request.GET.get('setelah', 0))
     except ValueError:
         setelah = 0
-    baru = saya.grup.pesan.filter(id__gt=setelah).select_related('pengirim')
-    hasil = [pesan_json(m, request.user, 'grup') for m in baru]
+    sejak, sekarang = _sejak(request), timezone.now()
+    terlihat = pesan_grup_terlihat(saya)
+    tandai_aktif(request.user)
+    anggota = list(saya.grup.anggota.select_related('user'))
+    hasil = [pesan_json(m, request.user, 'grup', admin=saya.admin, anggota=anggota) for m in terlihat.filter(id__gt=setelah).select_related('pengirim')]
+    dihapus = list(terlihat.filter(dihapus=True, dihapus_pada__gt=sejak, id__lte=setelah).values_list('id', flat=True))
     AnggotaGrup.objects.filter(pk=saya.pk).update(terakhir_dibaca=timezone.now())
-    return JsonResponse({'pesan': hasil})
+    return JsonResponse({'pesan': hasil, 'dihapus': dihapus, 'waktu': sekarang.isoformat(),
+                         'status': peta_status(request.user, 'grup', terlihat, anggota)})
 
 
 @login_required
@@ -228,6 +250,58 @@ def grup_info(request, grup_id):
     })
 
 
+# ------------------------------------------------------------------ hapus pesan / hapus chat
+
+@login_required
+@require_POST
+def hapus_pesan(request, jenis, pesan_id):
+    """Hapus satu pesan untuk semua orang (muncul sebagai 'Pesan ini dihapus').
+    Boleh: pengirimnya, atau admin grup untuk pesan di grup itu."""
+    user = request.user
+    if jenis == 'pribadi':
+        m = get_object_or_404(PesanPribadi.objects.select_related('percakapan'), id=pesan_id)
+        if user.id not in (m.percakapan.peserta_1_id, m.percakapan.peserta_2_id) or m.pengirim_id != user.id:
+            raise Http404
+    elif jenis == 'grup':
+        m = get_object_or_404(PesanGrup, id=pesan_id)
+        saya = get_object_or_404(AnggotaGrup, grup_id=m.grup_id, user=user)
+        if m.pengirim_id != user.id and not saya.admin:
+            raise Http404
+    else:
+        raise Http404
+    if not m.dihapus:
+        if m.lampiran:
+            m.lampiran.delete(save=False)
+        m.isi, m.nama_lampiran, m.lampiran = '', '', None
+        m.dihapus, m.dihapus_pada = True, timezone.now()
+        m.save()
+    return JsonResponse({'ok': True, 'id': m.id})
+
+
+@login_required
+@require_POST
+def bersihkan(request, jenis, objek_id):
+    """Hapus seluruh riwayat chat, hanya dari tampilan user ini (lawan bicara / anggota lain tetap melihatnya)."""
+    user = request.user
+    sekarang = timezone.now()
+    if jenis == 'pribadi':
+        lawan, percakapan = _percakapan_dengan(request, objek_id)
+        if percakapan is None:
+            raise Http404
+        if percakapan.peserta_1_id == user.id:
+            percakapan.bersih_1 = sekarang
+        else:
+            percakapan.bersih_2 = sekarang
+        Percakapan.objects.filter(pk=percakapan.pk).update(bersih_1=percakapan.bersih_1, bersih_2=percakapan.bersih_2)
+    elif jenis == 'grup':
+        saya = _anggota_atau_404(request, objek_id)
+        AnggotaGrup.objects.filter(pk=saya.pk).update(bersih_pada=sekarang, terakhir_dibaca=sekarang)
+    else:
+        raise Http404
+    messages.success(request, 'Riwayat chat dihapus dari tampilanmu.')
+    return redirect('pesan:daftar')
+
+
 # ------------------------------------------------------------------ lampiran
 
 @login_required
@@ -243,7 +317,7 @@ def lampiran(request, jenis, pesan_id):
             raise Http404
     else:
         raise Http404
-    if not m.lampiran:
+    if m.dihapus or not m.lampiran:
         raise Http404
     nama = m.nama_lampiran or os.path.basename(m.lampiran.name)
     ext = os.path.splitext(nama)[1].lower()

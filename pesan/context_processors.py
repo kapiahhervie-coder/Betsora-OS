@@ -1,4 +1,4 @@
-from .layanan import total_belum
+from .layanan import tandai_aktif, total_belum
 
 
 def chat_belum_dibaca(request):
@@ -6,4 +6,5 @@ def chat_belum_dibaca(request):
     user = getattr(request, 'user', None)
     if not user or not user.is_authenticated:
         return {}
+    tandai_aktif(user)   # membuka halaman apa pun berarti pesan yang masuk sudah diterima
     return {'chat_belum_dibaca': total_belum(user)}

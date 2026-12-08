@@ -39,6 +39,12 @@
   .wa-b.lain { align-self:flex-start; background:#fff; border-top-left-radius:2px; }
   .wa-b .pg { font-size:12.5px; font-weight:700; margin-bottom:1px; }
   .wa-b .isi { white-space:pre-wrap; }
+  .wa-b.hapus { background:#f3f4f6; color:#6b7280; font-style:italic; font-size:13.5px; }
+  .wa-b .hps { position:absolute; top:2px; right:3px; border:none; background:rgba(255,255,255,.85); color:#6b7280; border-radius:50%; width:22px; height:22px; font-size:13px; cursor:pointer; opacity:0; line-height:1; padding:0; }
+  .wa-b:hover .hps, .wa-b .hps:focus { opacity:1; }
+  @media (hover:none) { .wa-b .hps { opacity:.55; } }
+  .tk { margin-left:3px; font-size:12px; font-weight:700; letter-spacing:-3px; padding-right:3px; }
+  .tk-kirim, .tk-terima { color:#8696a0; } .tk-baca { color:#16a34a; }
   .wa-b .wk { float:right; font-size:11px; color:#667781; margin:6px 0 0 12px; }
   .wa-b img { display:block; max-width:100%; max-height:300px; border-radius:7px; margin-bottom:3px; }
   .wa-b .berkas { display:flex; gap:8px; align-items:center; background:rgba(0,0,0,.05); border-radius:7px; padding:8px 10px; margin-bottom:3px; text-decoration:none; color:#111827; font-size:13px; }
@@ -90,6 +96,9 @@
       <div class="wa-ava sm c{{ panel.warna }}">{{ panel.inisial }}</div>
       <div class="teks"><div class="nm">{{ panel.nama }}</div><div class="sb">{{ panel.sub }}</div></div>
       {% if panel.info %}<a class="wa-ikon" href="{{ panel.info }}" title="Info grup"><i class="ti ti-info-circle"></i></a>{% endif %}
+      <form method="post" action="{{ panel.bersihkan }}" onsubmit="return confirm('Hapus seluruh riwayat chat ini dari tampilanmu? Pesan tidak dihapus dari orang lain.');" style="margin:0;">
+        {% csrf_token %}<button type="submit" class="wa-ikon" title="Hapus chat" style="border:none; background:none; cursor:pointer;"><i class="ti ti-trash"></i></button>
+      </form>
     </div>
     <div id="wa-pesan" aria-live="polite"></div>
     <div class="wa-galat" id="wa-galat"></div>
@@ -161,9 +170,35 @@
     if (d.toDateString() === k.toDateString()) return 'Kemarin';
     return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear();
   }
+  var csrf = document.querySelector('#wa-form input[name=csrfmiddlewaretoken]').value;
+  var gelembungById = {}, tickById = {};
+  var JUDUL_CENTANG = { kirim: 'Terkirim', terima: 'Diterima', baca: 'Dibaca' };
+  function aturCentang(tk, status) {
+    tk.className = 'tk tk-' + status; tk.title = JUDUL_CENTANG[status] || '';
+    tk.textContent = status === 'kirim' ? '\u2713' : '\u2713\u2713';
+  }
+  function tombstone(b) {
+    b.textContent = ''; b.className = 'wa-b hapus ' + (b.dataset.saya === '1' ? 'saya' : 'lain');
+    b.appendChild(el('span', 'isi', '\u{1F6AB} Pesan ini telah dihapus'));
+  }
+  function hapusPesan(m, b) {
+    if (!confirm('Hapus pesan ini untuk semua orang?')) return;
+    fetch(panel.hapus.replace('/0/', '/' + m.id + '/'), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf } })
+      .then(function (r) { if (r.ok) { tombstone(b); segarkanDaftar(); } else { tampilGalat('Pesan tidak dapat dihapus.'); } })
+      .catch(function () { tampilGalat('Tidak dapat terhubung ke server.'); });
+  }
   function gelembung(m) {
     if (m.tanggal !== terakhirTgl) { kotak.appendChild(el('div', 'wa-tgl', labelTanggal(m.tanggal))); terakhirTgl = m.tanggal; }
-    var b = el('div', 'wa-b ' + (m.saya ? 'saya' : 'lain'));
+    var b = el('div', 'wa-b ' + (m.saya ? 'saya' : 'lain')); b.dataset.saya = m.saya ? '1' : '0'; gelembungById[m.id] = b;
+    if (m.dihapus) {
+      if (panel.jenis === 'grup' && !m.saya) b.appendChild(el('div', 'pg t' + m.warna, m.pengirim));
+      b.className += ' hapus'; b.appendChild(el('span', 'isi', '\u{1F6AB} Pesan ini telah dihapus'));
+      b.appendChild(el('span', 'wk', m.jam)); kotak.appendChild(b); terakhirId = Math.max(terakhirId, m.id); return;
+    }
+    if (m.bisa_hapus) {
+      var x = el('button', 'hps', '\u00D7'); x.type = 'button'; x.title = 'Hapus pesan';
+      x.addEventListener('click', function () { hapusPesan(m, b); }); b.appendChild(x);
+    }
     if (panel.jenis === 'grup' && !m.saya) b.appendChild(el('div', 'pg t' + m.warna, m.pengirim));
     if (m.lampiran) {
       if (m.lampiran.gambar) {
@@ -176,7 +211,9 @@
       }
     }
     if (m.isi) b.appendChild(el('span', 'isi', m.isi));
-    b.appendChild(el('span', 'wk', m.jam));
+    var wk = el('span', 'wk', m.jam);
+    if (m.saya && m.status) { var tk = el('span', 'tk'); aturCentang(tk, m.status); wk.appendChild(tk); tickById[m.id] = tk; }
+    b.appendChild(wk);
     kotak.appendChild(b);
     terakhirId = Math.max(terakhirId, m.id);
   }
@@ -191,11 +228,16 @@
   data.pesan.forEach(gelembung); kotak.scrollTop = kotak.scrollHeight;
   var sapaan = kotak.querySelector('.wa-tgl');
 
+  var sejak = data.waktu_server;
   function ambilBaru() {
     if (document.hidden) return;
-    fetch(panel.baru + '?setelah=' + terakhirId, { credentials: 'same-origin' })
+    fetch(panel.baru + '?setelah=' + terakhirId + '&sejak=' + encodeURIComponent(sejak), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.pesan.length) { if (!data.pesan.length && sapaan && sapaan.parentNode && terakhirId === 0) { sapaan.remove(); } tambahkan(j.pesan); } })
+      .then(function (j) {
+        if (j && j.waktu) sejak = j.waktu;
+        if (j && j.status) Object.keys(j.status).forEach(function (id) { if (tickById[id]) aturCentang(tickById[id], j.status[id]); });
+        if (j && j.dihapus) j.dihapus.forEach(function (id) { if (gelembungById[id]) tombstone(gelembungById[id]); });
+        if (j && j.pesan.length) { if (!data.pesan.length && sapaan && sapaan.parentNode && terakhirId === 0) { sapaan.remove(); } tambahkan(j.pesan); } })
       .catch(function () {});
   }
   setInterval(ambilBaru, 3000);
