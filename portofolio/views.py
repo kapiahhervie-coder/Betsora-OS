@@ -125,13 +125,9 @@ def pilih_tema(request, siswa):
     return asli, asli
 
 
-@login_required
-def detail_portofolio(request, siswa_id):
-    siswa = get_object_or_404(Siswa, id=siswa_id)
-    akses = tingkat_akses(request.user, siswa)
-    if akses is None:
-        raise PermissionDenied
-
+def susun_konteks_portofolio(request, siswa, akses, mapel_dipilih=''):
+    """Seluruh data halaman portofolio seorang siswa, sudah disaring sesuai izin pengguna.
+    Dipakai halaman detail dan unduhan arsip, supaya isi keduanya selalu sama."""
     is_pemilik = adalah_pemilik(request.user, siswa.id)
     is_staff_role = request.user.is_staff_role()
     lihat_privat = is_pemilik or is_staff_role or (
@@ -152,7 +148,6 @@ def detail_portofolio(request, siswa_id):
 
     # Tag dikumpulkan dari karya yang boleh dilihat pengguna ini saja, supaya karya privat tidak bocor lewat tag.
     daftar_mapel_karya = sorted({k.mapel for k in karya_list if k.mapel}, key=str.lower)
-    mapel_dipilih = request.GET.get('mapel', '')
     karya_tampil = [k for k in karya_list if k.mapel == mapel_dipilih] if mapel_dipilih else karya_list
 
     tema, tema_asli = pilih_tema(request, siswa)
@@ -220,8 +215,18 @@ def detail_portofolio(request, siswa_id):
             'lencana': lencana,
             'jumlah_lencana': sum(1 for l in lencana if l['diraih']),
         })
+    return context
 
-    return render(request, f'portofolio/detail_{tema}.html', context)
+
+@login_required
+def detail_portofolio(request, siswa_id):
+    siswa = get_object_or_404(Siswa, id=siswa_id)
+    akses = tingkat_akses(request.user, siswa)
+    if akses is None:
+        raise PermissionDenied
+    context = susun_konteks_portofolio(request, siswa, akses, request.GET.get('mapel', ''))
+    return render(request, f"portofolio/detail_{context['tema']}.html", context)
+
 
 
 def galat_unggahan(judul, video_url, file):

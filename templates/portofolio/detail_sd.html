@@ -28,6 +28,7 @@
     </div>
   </div>
 
+  {% if akses_penuh %}<div style="margin-top:.75rem; text-align:right;"><a href="{% url 'portofolio:arsip' siswa.id %}" class="pf-btn" style="display:inline-block; text-decoration:none;" title="Unduh seluruh portofolio (teks, gambar, video) sebagai satu berkas ZIP">⬇ Unduh Arsip Portofolio (ZIP)</a></div>{% endif %}
   {% if akses_penuh %}
   {% include 'portofolio/_bio.html' %}
   <div class="pf-grid pf-g3 sd-tiles" style="margin-top:.75rem;">

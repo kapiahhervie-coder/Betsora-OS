@@ -9,7 +9,8 @@
       {% for k in kelas_list %}<option value="{{ k }}" {% if k == kelas_filter %}selected{% endif %}>Kelas {{ k }}</option>{% endfor %}
     </select>
   </form>
-  <p class="text-xs text-gray-400">Portofolio terbentuk otomatis dari absensi, keaktifan & penilaian</p>
+  <div class="text-right"><a href="{% url 'portofolio:arsip_kelas' %}{% if kelas_filter %}?kelas={{ kelas_filter|urlencode }}{% endif %}" class="text-xs text-green-700 underline">⬇ Unduh arsip {% if kelas_filter %}kelas {{ kelas_filter }}{% else %}semua kelas{% endif %} (ZIP)</a>
+    <p class="text-xs text-gray-400">Portofolio terbentuk otomatis dari absensi, keaktifan & penilaian</p></div>
 </div>
 <div class="grid grid-cols-3 gap-4">
   {% for d in data %}

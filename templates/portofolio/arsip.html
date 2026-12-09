@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portofolio {{ siswa.nama }} - {{ tahun_ajaran }}</title>
+{% include 'portofolio/_pf_dasar.html' %}
+<style>
+  /* Arsip berdiri sendiri: tanpa CDN, tanpa font luar, tanpa skrip. */
+  html, body { margin:0; }
+  body.pf-root { min-height:100vh; border-radius:0; max-width:980px; margin:0 auto; font-family:'Inter','Segoe UI',Roboto,Arial,sans-serif; line-height:1.45; }
+  body.pf-root .pf-title, body.pf-root .pf-kpi { font-family:'Lora',Georgia,'Times New Roman',serif; }
+  html { background:#e9ece9; }
+  .pf-sd { --pf-bg:#FBF3E3; --pf-card:#FFFFFF; --pf-border:#F0E3C4; --pf-text:#2B3A2B; --pf-muted:#7A7466; --pf-accent:#3C8C1F; --pf-soft:#EAF7DE; --pf-track:#F0E8D2; --pf-radius:20px; --pf-radius-lg:0; }
+  .pf-smp { --pf-bg:#F4F7F2; --pf-card:#FFFFFF; --pf-border:#E3EADF; --pf-text:#1F2D24; --pf-muted:#6B7A70; --pf-accent:#1E6B43; --pf-soft:#E6F4EA; --pf-track:#E5EAE2; --pf-radius:12px; --pf-radius-lg:0; }
+  .pf-sma { --pf-bg:#0F1A14; --pf-card:#16251C; --pf-border:#24382B; --pf-text:#E6EDE8; --pf-muted:#8FA799; --pf-accent:#2ECC71; --pf-on-accent:#0F1A14; --pf-soft:rgba(46,204,113,.14); --pf-track:#24382B; --pf-input:#101C15; --pf-radius:10px; --pf-radius-lg:0; }
+  .pf-root { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .pf-root .blok { margin-top:.75rem; }
+  .pf-root .kepala { display:flex; align-items:center; gap:1rem; }
+  .pf-root .avatar { width:68px; height:68px; border-radius:9999px; background:var(--pf-accent); color:var(--pf-on-accent,#fff); display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:700; flex-shrink:0; }
+  .pf-root table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .pf-root th { text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--pf-muted); padding:.35rem .4rem; }
+  .pf-root td { padding:.4rem; border-top:1px solid var(--pf-border); vertical-align:top; }
+  .pf-root .kartu-karya { border:1px solid var(--pf-border); border-radius:10px; overflow:hidden; background:var(--pf-card); break-inside:avoid; }
+  .pf-root .kartu-karya img { width:100%; max-height:420px; object-fit:contain; display:block; background:rgba(0,0,0,.04); }
+  .pf-root .kartu-karya video { width:100%; display:block; background:#000; }
+  .pf-root .kartu-karya audio { width:100%; display:block; margin-top:.4rem; }
+  .pf-root .isi { padding:.8rem; }
+  .pf-root .tombol { display:inline-block; background:var(--pf-accent); color:var(--pf-on-accent,#fff); border:none; border-radius:8px; padding:.5rem 1rem; font-size:.82rem; font-weight:600; cursor:pointer; text-decoration:none; }
+  .pf-root a.tautan { color:var(--pf-accent); word-break:break-all; }
+  .pf-root .catatan { font-size:.75rem; color:var(--pf-muted); }
+  .pf-root .cetak-saja { display:none; }
+  @media (min-width:700px) { .pf-root .kolom-karya { grid-template-columns:repeat(2,1fr); } }
+  @media print {
+    html { background:none; }
+    .pf-root .jangan-cetak { display:none !important; }
+    .pf-root .cetak-saja { display:inline; }
+    body.pf-root { max-width:none; padding:0; }
+    .pf-root .kolom-karya { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body class="pf-root pf-{{ tema }}">
+
+<div class="pf-card kepala">
+  <div class="avatar">{{ siswa.nama|slice:":1"|upper }}</div>
+  <div style="flex:1; min-width:0;">
+    <h1 class="pf-title" style="font-size:1.5rem; margin:0;">Portofolio {{ siswa.nama }}</h1>
+    <p class="pf-muted" style="font-size:.9rem; margin:.2rem 0 0;">Kelas {{ siswa.kelas }} · Tahun ajaran {{ tahun_ajaran }} · Dicetak {{ dibuat|date:"d M Y" }}</p>
+  </div>
+  <button type="button" class="tombol jangan-cetak" onclick="window.print()">Cetak / Simpan PDF</button>
+</div>
+
+{% if bio %}
+<div class="pf-card blok"><p class="pf-sec">Tentang {{ siswa.nama }}</p><p style="font-size:.9rem; margin:0; white-space:pre-line;">{{ bio }}</p></div>
+{% endif %}
+
+<div class="pf-grid pf-g4 blok">
+  <div class="pf-card" style="text-align:center;"><p class="pf-kpi">{% if total_hari %}{{ kehadiran }}%{% else %}-{% endif %}</p><p class="pf-muted" style="font-size:.78rem; margin:.3rem 0 0;">Kehadiran</p></div>
+  <div class="pf-card" style="text-align:center;"><p class="pf-kpi">{{ avg_nilai|default:"-" }}</p><p class="pf-muted" style="font-size:.78rem; margin:.3rem 0 0;">Rata-rata nilai</p></div>
+  <div class="pf-card" style="text-align:center;"><p class="pf-kpi">{{ total_poin }}</p><p class="pf-muted" style="font-size:.78rem; margin:.3rem 0 0;">Poin keaktifan</p></div>
+  <div class="pf-card" style="text-align:center;"><p class="pf-kpi">{{ jumlah_karya }}</p><p class="pf-muted" style="font-size:.78rem; margin:.3rem 0 0;">Karya</p></div>
+</div>
+
+<div class="pf-card blok">
+  <p class="pf-sec">Perjalanan poin ({{ total_poin }} / {{ target_poin }})</p>
+  <div class="pf-bar"><i style="width:{{ persen_poin }}%;"></i></div>
+</div>
+
+{% if status_bars and total_hari %}
+<div class="pf-card blok">
+  <p class="pf-sec">Kehadiran ({{ total_hari }} hari tercatat)</p>
+  {% for b in status_bars %}{% if b.n %}
+  <div style="display:flex; align-items:center; gap:.6rem; margin-bottom:.3rem; font-size:.82rem;">
+    <span style="width:5.5rem;">{{ b.nama }}</span><div class="pf-bar" style="flex:1;"><i style="width:{{ b.lebar }}%;"></i></div><b>{{ b.n }}</b>
+  </div>
+  {% endif %}{% endfor %}
+</div>
+{% endif %}
+
+{% if lencana %}
+<div class="pf-card blok">
+  <p class="pf-sec">Lencana</p>
+  <div class="pf-grid pf-g4">
+    {% for l in lencana %}{% if l.diraih %}
+    <div style="text-align:center; padding:.5rem;"><div style="font-size:1.8rem;">{{ l.ikon }}</div><p style="font-size:.82rem; font-weight:700; margin:.2rem 0 0;">{{ l.nama }}</p>{% if l.tanggal %}<p class="pf-muted" style="font-size:.7rem; margin:0;">Diraih {{ l.tanggal|date:"d M Y" }}</p>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if nilai_per_mapel %}
+<div class="pf-card blok">
+  <p class="pf-sec">Nilai per mata pelajaran</p>
+  <table>
+    <thead><tr><th>Mata pelajaran</th><th>Rata-rata</th><th>Jumlah penilaian</th></tr></thead>
+    <tbody>
+    {% for m in nilai_per_mapel %}<tr><td>{{ m.mapel }}</td><td>{{ m.rata }}</td><td>{{ m.jumlah }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if nilai_list %}
+<div class="pf-card blok">
+  <p class="pf-sec">Riwayat penilaian</p>
+  <table>
+    <thead><tr><th>Tanggal</th><th>Mata pelajaran</th><th>Topik</th><th>Nilai</th></tr></thead>
+    <tbody>
+    {% for n in nilai_list %}<tr><td>{{ n.sesi.tanggal|date:"d M Y" }}</td><td>{{ n.sesi.mapel }}</td><td>{{ n.sesi.topik }}</td><td><b>{{ n.skor }}</b></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if misi and misi.daftar %}
+<div class="pf-card blok">
+  <p class="pf-sec">Misi Dunia Nyata · {{ misi.level }} · {{ misi.total_selesai }} selesai</p>
+  <table>
+    <tbody>
+    {% for m in misi.daftar %}<tr><td style="width:2rem;">{{ m.emoji }}</td><td>{{ m.judul }}<br><span class="catatan">{{ m.kategori }}{% if m.tanggal %} · {{ m.tanggal|date:"d M Y" }}{% endif %}</span></td><td style="text-align:right;">{% if m.nilai is not None %}<b>{{ m.nilai }}</b>{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if sertifikat_list %}
+<div class="pf-card blok">
+  <p class="pf-sec">Sertifikat</p>
+  <table>
+    <tbody>
+    {% for s in sertifikat_list %}<tr><td style="width:2rem;">🏆</td><td>{{ s.judul }}</td><td style="text-align:right;" class="catatan">{{ s.tanggal|date:"d M Y" }}{% if s.nomor %} · {{ s.nomor }}{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="pf-card blok">
+  <p class="pf-sec">Karya ({{ jumlah_karya }})</p>
+  <div class="pf-grid kolom-karya">
+    {% for karya in karya_list %}
+    <div class="kartu-karya">
+      {% with a=karya.arsip %}
+      {% if a.path and a.jenis == 'gambar' %}<img src="{{ a.path }}" alt="{{ karya.judul }}">
+      {% elif a.path and a.jenis == 'video' %}<video controls preload="metadata" src="{{ a.path }}"></video><p class="catatan cetak-saja" style="padding:.5rem .8rem 0;">Video: {{ a.path }}</p>
+      {% endif %}
+      <div class="isi">
+        <p style="font-size:.95rem; font-weight:700; margin:0;">{% if karya.unggulan %}⭐ {% endif %}{{ karya.judul }}</p>
+        <p class="catatan" style="margin:.15rem 0 0;">{{ karya.diunggah_pada|date:"d M Y" }}{% if karya.mapel %} · <span class="pf-chip">{{ karya.mapel }}</span>{% endif %}</p>
+        {% if karya.deskripsi %}<p style="font-size:.85rem; margin:.5rem 0 0; white-space:pre-line;">{{ karya.deskripsi }}</p>{% endif %}
+        {% if karya.refleksi %}<p style="font-size:.85rem; margin:.5rem 0 0; font-style:italic; white-space:pre-line;">💭 {{ karya.refleksi }}</p>{% endif %}
+        {% if a.path and a.jenis == 'audio' %}<audio controls preload="metadata" src="{{ a.path }}"></audio>{% endif %}
+        {% if a.path and a.jenis == 'pdf' or a.path and a.jenis == 'lain' %}<p style="margin:.5rem 0 0; font-size:.85rem;">📎 <a class="tautan" href="{{ a.path }}">{{ a.nama }}</a></p>{% endif %}
+        {% if a.hilang %}<p class="catatan" style="margin:.5rem 0 0;">Berkas karya ini tidak ditemukan saat arsip dibuat.</p>{% endif %}
+        {% if karya.tautan_tonton %}<p style="margin:.5rem 0 0; font-size:.85rem;">🎬 Video ({{ karya.layanan_tonton }}): <a class="tautan" href="{{ karya.tautan_tonton }}">{{ karya.tautan_tonton }}</a><br><span class="catatan">Butuh internet untuk menonton.</span></p>{% endif %}
+        {% for k in karya.komentar_list %}
+        <div style="margin-top:.6rem; padding-top:.5rem; border-top:1px dashed var(--pf-border); font-size:.8rem;">
+          <span class="catatan">💬 {% if k.penulis %}{{ k.penulis.get_full_name|default:k.penulis.username }}{% else %}Guru{% endif %} · {{ k.dibuat_pada|date:"d M Y" }}</span>
+          <p style="margin:.1rem 0 0; white-space:pre-line;">{{ k.teks }}</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% endwith %}
+    </div>
+    {% empty %}
+    <p class="pf-muted" style="grid-column:1/-1; text-align:center; font-size:.85rem;">Belum ada karya.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<p class="catatan" style="text-align:center; margin:1rem 0 .5rem;">Arsip portofolio · Tahun ajaran {{ tahun_ajaran }}</p>
+</body>
+</html>

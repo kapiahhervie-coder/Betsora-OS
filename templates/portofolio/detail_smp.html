@@ -21,6 +21,7 @@
     {% if akses_penuh %}<span style="background:rgba(255,255,255,.15); padding:.25rem .8rem; border-radius:9999px; font-size:.78rem;">🏅 {{ jumlah_lencana }} dari {{ lencana|length }} pencapaian</span>{% endif %}
   </div>
 
+  {% if akses_penuh %}<div style="margin-top:.75rem; text-align:right;"><a href="{% url 'portofolio:arsip' siswa.id %}" class="pf-btn" style="display:inline-block; text-decoration:none;" title="Unduh seluruh portofolio (teks, gambar, video) sebagai satu berkas ZIP">⬇ Unduh Arsip Portofolio (ZIP)</a></div>{% endif %}
   {% if akses_penuh %}
   {% include 'portofolio/_bio.html' %}
   <div class="pf-grid pf-g4" style="margin-top:.75rem;">

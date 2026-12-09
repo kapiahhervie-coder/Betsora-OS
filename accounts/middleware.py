@@ -22,7 +22,7 @@ class BatasiAksesOrangTuaMiddleware:
         if anak_id is None:
             return False
         dasar = reverse('portofolio:daftar')  # '/portofolio/'
-        if path == reverse('portofolio:detail', args=[anak_id]):
+        if path in (reverse('portofolio:detail', args=[anak_id]), reverse('portofolio:arsip', args=[anak_id])):
             return True
         return bool(
             re.fullmatch(re.escape(dasar) + r'sertifikat/\d+/', path)
